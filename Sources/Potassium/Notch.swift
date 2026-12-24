@@ -647,8 +647,8 @@ private extension AnyTransition {
     /// In a beat after the shape starts moving, and out before it finishes.
     @MainActor static var soft: AnyTransition {
         if Motion.off { return .identity }
-        let away = AnyTransition.modifier(active: Haze(blur: 9, scale: 0.92, x: 0, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1))
-        return .asymmetric(insertion: away.animation(.timingCurve(0.5, 0, 0.2, 1, duration: 0.7).delay(0.2)), removal: away.animation(.easeInOut(duration: 0.32)))
+        let away = AnyTransition.modifier(active: Haze(blur: 6, scale: 0.95, x: 0, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1))
+        return .asymmetric(insertion: away.animation(.easeOut(duration: 0.36)), removal: away.animation(.easeOut(duration: 0.18)))
     }
     @MainActor static func turn(forward: Bool) -> AnyTransition {
         if Motion.off { return .identity }
