@@ -73,6 +73,7 @@ struct Prefs: Codable, Equatable {
     var notchAnywhere = true    // on screens with no notch
     var lyrics = false
     var theme = 0
+    var look = ""               // a theme from the store, over the one above
     var ai = 0
     var aiOffered = false       // added once to "use … with"
     var aiModel = ""

@@ -7,6 +7,7 @@ struct Command {
     var sub = ""
     var words: [String] = []
     let glyph: Glyph
+    var picture: Item.Picture?
     var verb = "run command"
     /// What to ask for, when the command needs something typed.
     var ask: String?
@@ -21,9 +22,9 @@ struct Command {
 }
 
 @MainActor enum Commands {
-    static func find(_ id: String) -> Command? { byID[id] }
+    static func find(_ id: String) -> Command? { byID[id] ?? (id.hasPrefix("ext:") ? Market.shared.commands.first { $0.id == id } : nil) }
     private static let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-    static var enabled: [Command] { all.filter { $0.on(Store.shared.prefs) } }
+    static var enabled: [Command] { all.filter { $0.on(Store.shared.prefs) } + Market.shared.commands }
 
     private static func search(_ id: String, _ title: String, _ sub: String, _ words: [String], _ glyph: Glyph, _ base: String) -> Command {
         Command(id: "command:" + id, title: title, sub: sub, words: words, glyph: glyph, ask: "what are you looking for?", safe: true) { text in
@@ -159,6 +160,7 @@ struct Command {
         Command(id: "command:downloads", title: "downloads", sub: "paste a link, watch it arrive", words: ["download manager", "file", "progress"], glyph: .tray, verb: "open command", safe: true, on: \.downloads, state: { Loads.shared.active.isEmpty ? nil : "\(Loads.shared.active.count) going" }) { _ in .go(.loads) },
         Command(id: "command:mirror", title: "mirror", sub: "a look at yourself", words: ["camera", "webcam", "selfie", "photo booth"], glyph: .eye, verb: "open", safe: true, on: \.mirror) { _ in .after { Mirror.shared.toggle() } },
         Command(id: "command:mic", title: "mute microphone", sub: "in every app", words: ["mic", "unmute", "microphone"], glyph: .off, verb: "switch", safe: true, on: \.micButton, state: { Mic.shared.muted ? "off now" : nil }) { _ in Mic.shared.toggle(); return .close },
+        Command(id: "command:store", title: "store", sub: "extensions and themes", words: ["extensions", "themes", "marketplace", "plugins", "get more"], glyph: .widgets, verb: "open command", safe: true) { _ in .go(.shop) },
         Command(id: "command:walls", title: "wallpapers", sub: "made for potassium", words: ["wallpaper", "background", "desktop picture"], glyph: .image, verb: "open command", safe: true) { _ in .go(.walls) },
         Command(id: "command:time", title: "screen time", sub: "what you’ve been using", words: ["usage", "limits", "break", "hours"], glyph: .timer, verb: "open command", safe: true) { _ in .go(.time) },
         Command(id: "command:uninstall", title: "uninstall an app", sub: "with everything it left behind", words: ["remove app", "delete app", "cleaner", "leftovers"], glyph: .trash, verb: "open command", safe: true, on: \.uninstaller) { _ in .go(.uninstall(nil)) },

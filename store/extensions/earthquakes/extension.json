@@ -1,0 +1,11 @@
+{
+  "id": "earthquakes",
+  "name": "earthquakes",
+  "about": "the big ones from the last day",
+  "icon": "icon.svg",
+  "by": "potassium",
+  "sites": [
+    "earthquake.usgs.gov"
+  ],
+  "every": 30
+}

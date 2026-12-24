@@ -56,7 +56,7 @@ struct LauncherView: View {
                     }
                     .padding(.horizontal, 16 * m.s).padding(.top, 4 * m.s).frame(width: m.width, alignment: .leading)
                 }
-                else if case .extra(let e) = model.mode { ExtraPanel(extra: e, m: m).frame(width: m.width) }
+                else if case .extra(let e) = model.mode, e.got == nil { ExtraPanel(extra: e, m: m).frame(width: m.width) }
                 else if model.mode == .time { VStack(spacing: 6 * m.s) { TimeChart(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
                 else if model.mode == .speed { SpeedView(m: m).padding(.horizontal, 16 * m.s).frame(width: m.width) }
                 else if model.mode == .system { Dashboard(big: true).padding(.horizontal, 16 * m.s).frame(width: m.width) }
@@ -171,6 +171,7 @@ struct LauncherView: View {
         case .loads: (.tray, "downloads")
         case .time: (.timer, "screen time")
         case .walls: (.image, "wallpapers")
+        case .shop: (.widgets, "store")
         case .uninstall: (.trash, "uninstall an app")
         case .dictionary: (.text, "dictionary")
         case .extra(let e): (e.glyph, e.name)
@@ -415,7 +416,7 @@ private struct Row: View {
                 if !item.keys.isEmpty { Caps(keys: item.keys, size: 20 * m.s) }
             }
             Spacer(minLength: 0)
-            if !slim, !item.kind.isEmpty { Text(item.kind).foregroundStyle(Theme.dim).lineLimit(1).fixedSize() }
+            if !slim, !item.kind.isEmpty { Text(item.kind).foregroundStyle(item.tint ?? Theme.dim).lineLimit(1).fixedSize() }
         }
         .font(.system(size: m.font, weight: .medium))
         .padding(.leading, 8 * m.s).padding(.trailing, 9 * m.s).frame(height: m.row)
@@ -435,6 +436,8 @@ private struct RowPicture: View {
         case .file(let p): Image(nsImage: AppIndex.shared.icon(p)).resizable().interpolation(.high).frame(width: size + 2, height: size + 2).padding(-1)
         case .logo(let n): AILogo(name: n, size: size * 0.6).frame(width: size, height: size).background(Theme.tileTop, in: .rect(cornerRadius: size * 0.27))
         case .text(let t): Text(t).font(.system(size: size * 0.77)).frame(width: size, height: size)
+        case .image(let i): DrawnTile(image: i, size: size)
+        case .colours(let a, let b): Circle().fill(Color(hex: b)).frame(width: size * 0.42).frame(width: size, height: size).background(Color(hex: a), in: .rect(cornerRadius: size * 0.27)).overlay(RoundedRectangle(cornerRadius: size * 0.27).strokeBorder(Theme.over(0.2)))
         }
     }
 }

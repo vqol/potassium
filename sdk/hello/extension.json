@@ -1,0 +1,10 @@
+{
+  "id": "hello",
+  "name": "hello",
+  "about": "my first extension",
+  "icon": "spark",
+  "by": "your name",
+  "sites": ["api.github.com"],
+  "search": "say something…",
+  "settings": [{ "key": "repo", "name": "a github repo", "value": "swiftlang/swift" }]
+}

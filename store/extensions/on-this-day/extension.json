@@ -1,0 +1,11 @@
+{
+  "id": "on-this-day",
+  "name": "on this day",
+  "about": "what happened on today’s date, years ago",
+  "icon": "history",
+  "by": "potassium",
+  "sites": [
+    "en.wikipedia.org"
+  ],
+  "every": 360
+}

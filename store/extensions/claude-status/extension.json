@@ -1,0 +1,11 @@
+{
+  "id": "claude-status",
+  "name": "claude status",
+  "about": "is claude up right now",
+  "icon": "pulse",
+  "by": "potassium",
+  "sites": [
+    "status.claude.com"
+  ],
+  "every": 5
+}

@@ -1,0 +1,19 @@
+{
+  "id": "github-repo",
+  "name": "github repo",
+  "about": "stars, forks and issues of one repo",
+  "icon": "star",
+  "by": "potassium",
+  "sites": [
+    "api.github.com"
+  ],
+  "settings": [
+    {
+      "key": "repo",
+      "name": "repo",
+      "hint": "owner/name",
+      "value": "swiftlang/swift"
+    }
+  ],
+  "every": 30
+}

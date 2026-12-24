@@ -1,0 +1,11 @@
+{
+  "id": "npm",
+  "name": "npm",
+  "about": "find a package and copy its install line",
+  "icon": "icon.svg",
+  "by": "potassium",
+  "sites": [
+    "registry.npmjs.org"
+  ],
+  "search": "search npm…"
+}

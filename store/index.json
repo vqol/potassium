@@ -1,0 +1,220 @@
+{
+ "themes": [
+  {
+   "id": "banana",
+   "name": "banana",
+   "by": "potassium",
+   "window": "#14120a",
+   "setup": "#0f0d07",
+   "tile": "#3d3720",
+   "accent": "#ffe07a"
+  },
+  {
+   "id": "ember",
+   "name": "ember",
+   "by": "potassium",
+   "window": "#170d0a",
+   "setup": "#110907",
+   "tile": "#43281f",
+   "accent": "#ff9d6e"
+  },
+  {
+   "id": "graphite",
+   "name": "graphite",
+   "by": "potassium",
+   "window": "#1a1a1c",
+   "setup": "#151517",
+   "tile": "#3e3e42",
+   "accent": "#e6e6ea"
+  },
+  {
+   "id": "mint",
+   "name": "mint",
+   "by": "potassium",
+   "window": "#0a1613",
+   "setup": "#07100e",
+   "tile": "#22423a",
+   "accent": "#8ff0cc"
+  },
+  {
+   "id": "ocean",
+   "name": "ocean",
+   "by": "potassium",
+   "window": "#081418",
+   "setup": "#061013",
+   "tile": "#1d3a42",
+   "accent": "#7fd6e6"
+  },
+  {
+   "id": "plum",
+   "name": "plum",
+   "by": "potassium",
+   "window": "#140d19",
+   "setup": "#0f0913",
+   "tile": "#392745",
+   "accent": "#d3a6ff"
+  },
+  {
+   "id": "rose",
+   "name": "rose",
+   "by": "potassium",
+   "window": "#170d12",
+   "setup": "#11090d",
+   "tile": "#432634",
+   "accent": "#ff9fc0"
+  }
+ ],
+ "extensions": [
+  {
+   "about": {
+    "id": "claude-status",
+    "name": "claude status",
+    "about": "is claude up right now",
+    "icon": "pulse",
+    "by": "potassium",
+    "sites": [
+     "status.claude.com"
+    ],
+    "every": 5
+   },
+   "sha256": "913361e23becf941bfd6b38787cbcd55e8eaf577ee234bf3fc7db98615b2601b"
+  },
+  {
+   "about": {
+    "id": "crypto",
+    "name": "crypto",
+    "about": "coin prices, and how they moved today",
+    "icon": "icon.svg",
+    "by": "potassium",
+    "sites": [
+     "api.coingecko.com"
+    ],
+    "settings": [
+     {
+      "key": "coins",
+      "name": "coins",
+      "hint": "bitcoin, ethereum",
+      "value": "bitcoin, ethereum, solana"
+     }
+    ],
+    "every": 10
+   },
+   "sha256": "9500131db274a60df2f0063294234ab991b9d6e7b800ae10388b32a4ac1f0d71"
+  },
+  {
+   "about": {
+    "id": "earthquakes",
+    "name": "earthquakes",
+    "about": "the big ones from the last day",
+    "icon": "icon.svg",
+    "by": "potassium",
+    "sites": [
+     "earthquake.usgs.gov"
+    ],
+    "every": 30
+   },
+   "sha256": "4a0bf3a1b094d8993160bd7ef80c2d8fabad1c4f5d7382b178cfec1cf3f35fd5"
+  },
+  {
+   "about": {
+    "id": "github-repo",
+    "name": "github repo",
+    "about": "stars, forks and issues of one repo",
+    "icon": "star",
+    "by": "potassium",
+    "sites": [
+     "api.github.com"
+    ],
+    "settings": [
+     {
+      "key": "repo",
+      "name": "repo",
+      "hint": "owner/name",
+      "value": "swiftlang/swift"
+     }
+    ],
+    "every": 30
+   },
+   "sha256": "a7027cde6480228b9104d875d6dc41d2e09b44e6d6f72e4ebc5bb4dd84ccb609"
+  },
+  {
+   "about": {
+    "id": "hacker-news",
+    "name": "hacker news",
+    "about": "the front page, and a search",
+    "icon": "icon.svg",
+    "by": "potassium",
+    "sites": [
+     "hn.algolia.com"
+    ],
+    "search": "search hacker news…",
+    "every": 15
+   },
+   "sha256": "2f6fa401b55c33306cdbf3095b838e34454971394475a5096634ac2d564f336c"
+  },
+  {
+   "about": {
+    "id": "holidays",
+    "name": "holidays",
+    "about": "the next days off where you live",
+    "icon": "calendar",
+    "by": "potassium",
+    "sites": [
+     "date.nager.at"
+    ],
+    "settings": [
+     {
+      "key": "country",
+      "name": "country",
+      "hint": "CH, US, GB…",
+      "value": "CH"
+     }
+    ],
+    "every": 720
+   },
+   "sha256": "ab7822559bf5ee2b7a625447c2ca995136b6bba1f22c5aae1454849d6ed3a83d"
+  },
+  {
+   "about": {
+    "id": "npm",
+    "name": "npm",
+    "about": "find a package and copy its install line",
+    "icon": "icon.svg",
+    "by": "potassium",
+    "sites": [
+     "registry.npmjs.org"
+    ],
+    "search": "search npm…"
+   },
+   "sha256": "4cc75db0e7d751bf8e8bee0d9d20d531251d8adfa8b824749605d15dd1ad2a31"
+  },
+  {
+   "about": {
+    "id": "on-this-day",
+    "name": "on this day",
+    "about": "what happened on today’s date, years ago",
+    "icon": "history",
+    "by": "potassium",
+    "sites": [
+     "en.wikipedia.org"
+    ],
+    "every": 360
+   },
+   "sha256": "11c54038f682bbe5cc2c955178ac03b08dba22d449809920363d5e90f216de14"
+  },
+  {
+   "about": {
+    "id": "wikipedia",
+    "name": "wikipedia",
+    "about": "search it without opening a browser",
+    "icon": "doc",
+    "by": "potassium",
+    "sites": [
+     "en.wikipedia.org"
+    ],
+    "search": "search wikipedia…"
+   },
+   "sha256": "aeedcb912cb418069983f79439590d50fb629797b386b6dcc85dd68ced171a9b"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "wikipedia",
+  "name": "wikipedia",
+  "about": "search it without opening a browser",
+  "icon": "doc",
+  "by": "potassium",
+  "sites": [
+    "en.wikipedia.org"
+  ],
+  "search": "search wikipedia…"
+}

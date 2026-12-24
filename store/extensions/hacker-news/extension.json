@@ -1,0 +1,12 @@
+{
+  "id": "hacker-news",
+  "name": "hacker news",
+  "about": "the front page, and a search",
+  "icon": "icon.svg",
+  "by": "potassium",
+  "sites": [
+    "hn.algolia.com"
+  ],
+  "search": "search hacker news…",
+  "every": 15
+}

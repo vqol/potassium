@@ -1,0 +1,19 @@
+{
+  "id": "holidays",
+  "name": "holidays",
+  "about": "the next days off where you live",
+  "icon": "calendar",
+  "by": "potassium",
+  "sites": [
+    "date.nager.at"
+  ],
+  "settings": [
+    {
+      "key": "country",
+      "name": "country",
+      "hint": "CH, US, GB…",
+      "value": "CH"
+    }
+  ],
+  "every": 720
+}

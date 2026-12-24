@@ -1,4 +1,5 @@
 import AppKit
+import PotassiumCore
 import SwiftUI
 
 extension Color {
@@ -11,7 +12,12 @@ extension Color {
 enum Theme {
     /// The dark themes: window, setup, tile. The light ones aren't built yet.
     private static let dark: [Int: (UInt32, UInt32, UInt32)] = [0: (0x0F0F11, 0x0B0B0D, 0x34343B), 2: (0x000000, 0x000000, 0x262626), 3: (0x0A1022, 0x080D1B, 0x26365E), 4: (0x0D1512, 0x0A110E, 0x2A4234)]
-    @MainActor private static var look: (UInt32, UInt32, UInt32) { dark[Store.shared.prefs.theme] ?? dark[0]! }
+    @MainActor private static var look: (UInt32, UInt32, UInt32) {
+        if let t = worn, let w = ThemeFile.hex(t.window), let s = ThemeFile.hex(t.setup), let i = ThemeFile.hex(t.tile) { return (w, s, i) }
+        return dark[Store.shared.prefs.theme] ?? dark[0]!
+    }
+    /// One from the store.
+    @MainActor private static var worn: ThemeFile? { let l = Store.shared.prefs.look; return l.isEmpty ? nil : Market.shared.theme(l) }
     @MainActor static var window: Color { Color(hex: look.0) }
     @MainActor static var setup: Color { Color(hex: look.1) }
     static let text = Color(hex: 0xF2F2F4)
@@ -27,7 +33,9 @@ enum Theme {
     static func over(_ a: Double) -> Color { .white.opacity(a) }
 
     static let accents: [UInt32] = [0xF4F4F6, 0x5AA9FF, 0x63D68A, 0xB69CFF, 0xFF7DB0, 0xFF9F5A]
-    @MainActor static var accent: Color { Color(hex: accents[min(Store.shared.prefs.accent, accents.count - 1)]) }
+    /// White is also "whatever the theme wants".
+    @MainActor static var accentHex: UInt32 { let n = min(Store.shared.prefs.accent, accents.count - 1); return n == 0 ? worn.flatMap { ThemeFile.hex($0.accent) } ?? accents[0] : accents[n] }
+    @MainActor static var accent: Color { Color(hex: accentHex) }
     static let onAccent = Color(hex: 0x0B0B0D)
 }
 
@@ -79,7 +87,8 @@ enum Theme {
 }
 
 /// Line icons, drawn on a 24 grid.
-enum Glyph: String {
+enum Glyph: String, CaseIterable {
+    static let named = Dictionary(uniqueKeysWithValues: allCases.map { ("\($0)", $0) })
     case clip = "M8 5H7a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M9 3.5h6v3H9zM9 11h6M9 15h4"
     case search = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"
     case spark = "M12 3c.7 4.6 4.4 8.3 9 9-4.6.7-8.3 4.4-9 9-.7-4.6-4.4-8.3-9-9 4.6-.7 8.3-4.4 9-9z"

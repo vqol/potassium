@@ -12,7 +12,7 @@ struct Effect: NSViewRepresentable {
     func updateNSView(_ v: EffectView, context: Context) {
         v.kind = Int32(kind)
         v.strength = Float(strength)
-        v.accent = Theme.accents[min(Store.shared.prefs.accent, Theme.accents.count - 1)]
+        v.accent = Theme.accentHex
         v.wake()
     }
 }

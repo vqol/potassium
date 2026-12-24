@@ -2,25 +2,38 @@ import PotassiumCore
 import SwiftUI
 
 /// An extension is one live panel. You add it, then pick where it shows. That's all it can do.
-@MainActor enum Extra: String, CaseIterable, Identifiable {
-    case weather, claude, batteries, next, system
+struct Extra: Hashable, Identifiable, Sendable {
+    let rawValue: String
+    var id: String { rawValue }
+    static let weather = Extra("weather"), claude = Extra("claude"), batteries = Extra("batteries"), next = Extra("next"), system = Extra("system")
+    static let ours = [weather, claude, batteries, next, system]
     enum Place: CaseIterable { case home, notch, lock; var name: String { switch self { case .home: "launcher"; case .notch: "notch"; case .lock: "lock screen" } } }
-    nonisolated var id: String { rawValue }
+    private init(_ r: String) { rawValue = r }
+    @MainActor init?(rawValue r: String) { guard Self.ours.contains(where: { $0.rawValue == r }) || Market.shared.find(r) != nil else { return nil }; rawValue = r }
+}
 
-    var name: String { switch self { case .weather: "weather"; case .claude: "claude usage"; case .batteries: "batteries"; case .next: "next event"; case .system: "system monitor" } }
+@MainActor extension Extra {
+    /// The ones from the store, and any you're making.
+    static var added: [Extra] { Market.shared.got.filter(\.panel).map { Extra($0.raw) } }
+    static var allCases: [Extra] { ours + added }
+    var got: Market.Got? { rawValue.contains(".") ? Market.shared.find(rawValue) : nil }
+    var picture: Item.Picture { got.map { Market.picture($0.raw, $0.about.icon) } ?? .glyph(glyph) }
+
+    var name: String { switch self { case .weather: "weather"; case .claude: "claude usage"; case .batteries: "batteries"; case .next: "next event"; case .system: "system monitor"; default: got?.about.name ?? "" } }
     var sub: String { switch self {
         case .weather: "now, the hours ahead and rain. from open-meteo.com"
         case .claude: "how much of your limits is left, from claude code"
         case .batteries: "your mac and bluetooth things"
         case .next: "what’s next in your calendar"
         case .system: "processor, memory and heat"
+        default: got?.about.about ?? ""
     } }
-    var glyph: Glyph { switch self { case .weather: .cloud; case .claude: .gauge; case .batteries: .bolt; case .next: .calendar; case .system: .pulse } }
-    var ext: Ext? { switch self { case .weather: .weather; case .claude: .claude; case .batteries: .batteries; case .next, .system: nil } }
+    var glyph: Glyph { switch self { case .weather: .cloud; case .claude: .gauge; case .batteries: .bolt; case .next: .calendar; case .system: .pulse; default: got.flatMap { Glyph.named[$0.about.icon] } ?? .widgets } }
+    var ext: Ext? { switch self { case .weather: .weather; case .claude: .claude; case .batteries: .batteries; default: nil } }
     /// The notch and launcher already have their own place for some of these.
     var places: [Place] { switch self { case .next: [.home, .lock]; case .system: [.lock]; default: Place.allCases } }
 
-    var added: Bool { ext?.on ?? (self == .system || Store.shared.prefs.notchCalendar) }
+    var added: Bool { if rawValue.contains(".") { return got?.panel == true }; return ext?.on ?? (self == .system || Store.shared.prefs.notchCalendar) }
     func add(_ v: Bool) {
         if let ext { return ext.set(v) }
         guard self == .next else { return }
@@ -58,7 +71,7 @@ import SwiftUI
         switch self {
         case .next: Agenda.shared.read()
         case .system: break
-        default: if ext?.on == true { ext?.fresh() }
+        default: if got != nil { Market.shared.fresh(rawValue) } else if ext?.on == true { ext?.fresh() }
         }
     }
 
@@ -77,6 +90,10 @@ import SwiftUI
         case .batteries: return Charges.shared.all.isEmpty ? [Line(name: "no batteries found", detail: "", value: "")] : Charges.shared.all.prefix(4).map { Line(name: $0.name, detail: $0.charging ? "charging" : "", value: "\($0.level)%", part: Double($0.level) / 100, tint: $0.charging ? Theme.dot : $0.level <= 20 ? Theme.danger : Theme.text) }
         case .next: return Agenda.shared.next.map { [Line(name: $0.title, detail: "", value: LockWidgets.when($0.start, Date()))] } ?? [Line(name: Agenda.shared.access == .fullAccess ? "nothing coming up" : "calendar access is off", detail: "", value: "")]
         case .system: return []
+        default:
+            let s = Market.shared.shown[rawValue]
+            if let s, !s.rows.isEmpty { return s.rows.prefix(3).map { Line(name: $0.name, detail: $0.detail, value: $0.value, part: $0.part, tint: Self.tint($0.tint)) } }
+            return [Line(name: s?.problem ?? "nothing to show", detail: "", value: "")]
         }
     }
     /// Still finding out for the first time.
@@ -86,8 +103,10 @@ import SwiftUI
         case .claude: ClaudeUsage.shared.limits.isEmpty && ClaudeUsage.shared.totals == nil && !ClaudeUsage.shared.missing
         case .batteries: Charges.shared.all.isEmpty && Charges.shared.looking
         case .next, .system: false
+        default: Market.shared.shown[rawValue].map { $0.busy && $0.rows.isEmpty } ?? true
         }
     }
+    static func tint(_ n: String?) -> Color { n == "good" ? Theme.good : n == "bad" ? Theme.danger : n == "warn" ? Color(hex: 0xF5C042) : Theme.text }
     static func tint(_ used: Int) -> Color { used >= 90 ? Theme.danger : used >= 70 ? Color(hex: 0xF5C042) : Theme.text }
 }
 
@@ -103,7 +122,7 @@ struct ExtraCard: View {
         TimelineView(.everyMinute) { _ in
             VStack(alignment: .leading, spacing: 7 * m.s) {
                 HStack(spacing: 9 * m.s) {
-                    Group { if extra == .claude { AILogo(name: "claude", size: 15 * m.s) } else { Icon(extra.glyph, 15 * m.s) } }.frame(width: 16 * m.s)
+                    Group { if extra == .claude { AILogo(name: "claude", size: 15 * m.s) } else if let g = extra.got, case .image(let i) = Market.picture(g.raw, g.about.icon) { Image(nsImage: i).renderingMode(.template).resizable().aspectRatio(contentMode: .fit).frame(width: 15 * m.s, height: 15 * m.s) } else if let g = extra.got { Icon(Glyph.named[g.about.icon] ?? .widgets, 15 * m.s) } else { Icon(extra.glyph, 15 * m.s) } }.frame(width: 16 * m.s)
                     Text(extra.name)
                 }
                 if extra.waiting {
@@ -261,7 +280,7 @@ struct Arranger: View {
 
     private func tile(_ e: Extra, _ mine: Bool) -> some View {
         HStack(spacing: 11 * s) {
-            Tile(glyph: e.glyph, size: 28 * s)
+            if let g = e.got { ExtIcon(raw: g.raw, icon: g.about.icon, size: 28 * s) } else { Tile(glyph: e.glyph, size: 28 * s) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.name).font(.system(size: 13 * s, weight: .semibold))
                 if let f = e.lines.first { Text([f.name, f.value].filter { !$0.isEmpty }.joined(separator: "  ·  ")).font(.system(size: 11.5 * s)).foregroundStyle(Theme.dim) }
@@ -333,6 +352,19 @@ private struct Grab: NSViewRepresentable {
 
 // MARK: settings
 
+struct PlaceChip: View {
+    let e: Extra, at: Extra.Place
+    var body: some View {
+        let on = e.shows(at)
+        Button { withAnimation(Motion.snap) { e.show(at, !on); if !on { e.fresh() } }; Feedback.tap() } label: {
+            HStack(spacing: 5) { Icon(on ? .tick : .plus, 11); Text(at.name) }
+                .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(on ? Theme.text : Theme.dim)
+                .padding(.leading, 8).padding(.trailing, 11).frame(height: 26).background(Theme.over(on ? 0.16 : 0.06), in: .capsule).contentShape(.capsule)
+        }
+        .buttonStyle(.plain).accessibilityLabel("\(e.name) in the \(at.name)").accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 struct ExtensionsPage: View {
     @State private var city = Store.shared.prefs.city
 
@@ -343,7 +375,8 @@ struct ExtensionsPage: View {
                     Text("on your launcher. drag to put two on one line, or give one its own.").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim)
                     Arranger(width: 700, s: 1).padding(.bottom, 14)
                 }
-                ForEach(Extra.allCases) { row($0) }
+                ForEach(Extra.ours) { row($0) }
+                StoreExtensions()
             }
             .frame(width: 700)
         } right: { EmptyView() }
@@ -362,7 +395,7 @@ struct ExtensionsPage: View {
                 }
                 if e.added {
                     HStack(spacing: 7) {
-                        ForEach(e.places, id: \.self) { chip(e, $0) }
+                        ForEach(e.places, id: \.self) { PlaceChip(e: e, at: $0) }
                         Spacer(minLength: 0)
                         if e == .weather {
                             TextField("your city", text: $city).textFieldStyle(.plain).font(.system(size: 12.5)).padding(.horizontal, 10).frame(width: 150, height: 26).background(Theme.over(0.06), in: .rect(cornerRadius: 8)).onSubmit(save)
@@ -374,16 +407,6 @@ struct ExtensionsPage: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 13)
         }
-    }
-
-    private func chip(_ e: Extra, _ at: Extra.Place) -> some View {
-        let on = e.shows(at)
-        return Button { withAnimation(Motion.snap) { e.show(at, !on) }; Feedback.tap() } label: {
-            HStack(spacing: 5) { Icon(on ? .tick : .plus, 11); Text(at.name) }
-                .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(on ? Theme.text : Theme.dim)
-                .padding(.leading, 8).padding(.trailing, 11).frame(height: 26).background(Theme.over(on ? 0.16 : 0.06), in: .capsule).contentShape(.capsule)
-        }
-        .buttonStyle(.plain).accessibilityLabel("\(e.name) in the \(at.name)").accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func save() {

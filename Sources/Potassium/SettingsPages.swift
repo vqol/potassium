@@ -323,14 +323,14 @@ struct ThemesPage: View {
             VStack(spacing: 14) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                     ForEach(Array(all.enumerated()), id: \.element.name) { n, t in
-                        let mine = Store.shared.prefs.theme == n, ready = t.sub == "dark"
+                        let mine = Store.shared.prefs.look.isEmpty && Store.shared.prefs.theme == n, ready = t.sub == "dark"
                         Card(radius: 18) {
                             VStack(spacing: 0) {
                                 swatch(t).padding(8)
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) { Text(t.name).font(.system(size: 13, weight: .semibold)); Text(t.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint) }
                                     Spacer()
-                                    if mine { HStack(spacing: 5) { Icon(.tick, 12); Text("applied") }.font(.system(size: 12, weight: .semibold)) } else if ready { Pill("apply", height: 26) { withAnimation(Motion.snap) { Store.shared.change { $0.theme = n } } } } else { Soon() }
+                                    if mine { HStack(spacing: 5) { Icon(.tick, 12); Text("applied") }.font(.system(size: 12, weight: .semibold)) } else if ready { Pill("apply", height: 26) { withAnimation(Motion.snap) { Store.shared.change { $0.theme = n; $0.look = "" } } } } else { Soon() }
                                 }
                                 .padding(.horizontal, 14).padding(.bottom, 12)
                             }
@@ -338,7 +338,24 @@ struct ThemesPage: View {
                         .overlay { if mine { RoundedRectangle(cornerRadius: 18).strokeBorder(.white, lineWidth: 1.5) } }
                         .opacity(ready ? 1 : 0.5)
                     }
+                    // from the store
+                    ForEach(Market.shared.index?.themes ?? Market.shared.themes) { t in
+                        let mine = Store.shared.prefs.look == t.id && Market.shared.theme(t.id) != nil
+                        Card(radius: 18) {
+                            VStack(spacing: 0) {
+                                swatch(.init(name: t.name, sub: "", back: ThemeFile.hex(t.window) ?? 0, text: 0xF2F2F4, tile: ThemeFile.hex(t.tile) ?? 0, key: ThemeFile.hex(t.accent) ?? 0)).padding(8)
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) { Text(t.name).font(.system(size: 13, weight: .semibold)); By(name: t.by, kind: "theme", github: t.github) }.lineLimit(1)
+                                    Spacer()
+                                    if mine { HStack(spacing: 5) { Icon(.tick, 12); Text("applied") }.font(.system(size: 12, weight: .semibold)) } else { Pill(Market.shared.theme(t.id) == nil ? "get" : "apply", height: 26) { Market.shared.wear(t) } }
+                                }
+                                .padding(.horizontal, 14).padding(.bottom, 12)
+                            }
+                        }
+                        .overlay { if mine { RoundedRectangle(cornerRadius: 18).strokeBorder(.white, lineWidth: 1.5) } }
+                    }
                 }
+                .onAppear { Market.shared.open() }
                 Card(radius: 14) {
                     HStack(spacing: 12) { Text("accent").font(.system(size: 13, weight: .medium)); Accents(); Spacer(); Text("themes are only colours. they can’t run code.").font(.system(size: 12)).foregroundStyle(Theme.faint) }
                         .padding(.horizontal, 16).frame(height: 50)
@@ -664,6 +681,13 @@ struct PrivacyPage: View {
                 Card {
                     VStack(spacing: 0) {
                         net(.coin, "currency rates", "from ecb.europa.eu, when you type a currency sum. the sum isn’t sent.", \.rates)
+                        Line()
+                        HStack(spacing: 12) {
+                            Tile(glyph: .widgets, size: 24)
+                            VStack(alignment: .leading, spacing: 2) { Text("store").font(.system(size: 13, weight: .medium)); Text("comes from github.com when you open it. extensions you get only reach the sites they list.").font(.system(size: 12)).foregroundStyle(Theme.dim) }
+                            Spacer()
+                        }
+                        .frame(height: 54)
                         Line()
                         net(.lyrics, "lyrics", "the song name and artist go to lrclib.net, when you play something.", \.lyrics)
                         Line()

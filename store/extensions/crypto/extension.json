@@ -1,0 +1,19 @@
+{
+  "id": "crypto",
+  "name": "crypto",
+  "about": "coin prices, and how they moved today",
+  "icon": "icon.svg",
+  "by": "potassium",
+  "sites": [
+    "api.coingecko.com"
+  ],
+  "settings": [
+    {
+      "key": "coins",
+      "name": "coins",
+      "hint": "bitcoin, ethereum",
+      "value": "bitcoin, ethereum, solana"
+    }
+  ],
+  "every": 10
+}

@@ -28,7 +28,7 @@ import SwiftUI
             // timed words from a file, and how far into the song to be
             case "lrc": let q = v.components(separatedBy: "|"); if q.count == 2, let t = try? String(contentsOfFile: q[0], encoding: .utf8) { NowPlaying.shared.pretend(lrc: t, at: Double(q[1]) ?? 0) }
             case "pop": Pops.shared.show(v == "bright" ? .brightness(75) : v == "pods" ? .device("airpods pro", 82) : v == "say" ? .notice("timer set", bad: false) : .volume(Int(v) ?? 60, muted: false), for: 6)
-            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "walls" ? .walls : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
+            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "walls" ? .walls : v == "shop" ? .shop : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
             case "snap": snap(to: v)
             // the widest hidden window's number, for a picture taken from outside
             case "note": if v == "new" { Notes.shared.show(new: true) } else if v == "list" { Notes.shared.browsing.toggle() } else { Notes.shared.show() }
@@ -52,7 +52,7 @@ import SwiftUI
             case "gone": LauncherWindow.shared.show(.uninstall(AppEntry(path: v, name: "Thing", folded: "thing", bundleID: Bundle(path: v)?.bundleIdentifier)))
             case "everyday": SettingsWindow.open(.everyday); SettingsModel.shared.tab = Int(v) ?? 0
             case "page": SettingsWindow.open(SettingsPage(rawValue: v))
-            case "chip": let q = v.split(separator: ".").map(String.init); if q.count == 2, let w = Extra(rawValue: q[0]) { let at: Extra.Place = q[1] == "home" ? .home : q[1] == "notch" ? .notch : .lock; w.show(at, !w.shows(at)) }
+            case "chip": let q = v.lastIndex(of: ".").map { [String(v[..<$0]), String(v[v.index(after: $0)...])] } ?? []; if q.count == 2, let w = Extra(rawValue: q[0]) { let at: Extra.Place = q[1] == "home" ? .home : q[1] == "notch" ? .notch : .lock; w.show(at, !w.shows(at)) }
             case "word": LauncherWindow.shared.show(.dictionary(v))
             case "extra": if let e = Extra(rawValue: v) { LauncherWindow.shared.show(.extra(e)) }
             case "number": try? "\(NSApp.windows.filter { $0.isVisible && $0.frame.minY < -3000 }.max { $0.frame.width < $1.frame.width }?.windowNumber ?? 0)".write(toFile: v, atomically: true, encoding: .utf8)
@@ -73,6 +73,12 @@ import SwiftUI
             case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
             case "nclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.level.rawValue == Int(CGWindowLevelForKey(.mainMenuWindow)) + 3 }) }
             case "lclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is Pane && $0.isVisible && $0.frame.height > 200 }) }
+            // how far down the settings page to go, 0 to 1
+            case "down":
+                func find(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(find) }
+                if let w = NSApp.windows.first(where: { $0.isVisible && $0.title == "potassium settings" })?.contentView, let s = find(w).max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }), let d = s.documentView {
+                    s.contentView.scroll(to: .init(x: 0, y: (d.frame.height - s.contentView.bounds.height) * (Double(v) ?? 0))); s.reflectScrolledClipView(s.contentView)
+                }
             case "owns": try? Lock.shared.owns().write(toFile: v, atomically: true, encoding: .utf8)
             case "big": try? "\(Lock.shared.stage.big) \(Int(Lock.shared.stage.size.width)) \(Int(Lock.shared.stage.size.height))".write(toFile: v, atomically: true, encoding: .utf8)
             case "room": Notch.shared.pretendRoom = Double(v); Notch.shared.settle()

@@ -8,7 +8,7 @@ final class Launcher {
     static let shared = Launcher()
 
     enum Mode: Equatable {
-        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, walls, uninstall(AppEntry?), dictionary(String), extra(Extra), arrange, ai(String), pick(Picks.Kind), web(URL), terminal
+        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, walls, shop, uninstall(AppEntry?), dictionary(String), extra(Extra), arrange, ai(String), pick(Picks.Kind), web(URL), terminal
         case recents(AppEntry), argument(String)
         case alias(String, String), hotkey(String, String), keyword(String)
     }
@@ -132,6 +132,7 @@ final class Launcher {
         case .loads: Loads.shared.load()
         case .time: ScreenTime.shared.load()
         case .walls: Walls.shared.open()
+        case .shop: loading = true; Market.shared.open(); loading = Market.shared.looking
         case .uninstall(let a?): Uninstall.shared.look(a)
         case .extra(let e): e.fresh()
         case .root:
@@ -203,6 +204,7 @@ final class Launcher {
             } else { search.find(trimmed, filter: filter, limit: 60) { [weak self] in self?.took($0) } }
         case .recents(let app):
             if fileHits.isEmpty { loading = true; search.recents(for: app) { [weak self] in self?.took($0) } }
+        case .extra(let e): if let g = e.got, g.search { Market.shared.look(g, trimmed) }
         default: break
         }
         rebuild()
@@ -252,6 +254,8 @@ final class Launcher {
         case .arrange: sections = sect("", [Item(id: "arranged", title: "arrange", picture: .glyph(.widgets), actions: {
             [Action(id: "done", title: "done", glyph: .tick, key: .enter) { .go(.root) }]
         })])
+        case .shop: sections = Market.shared.shop(trimmed)
+        case .extra(let e) where e.got != nil: sections = sect("", Market.shared.rows(e, e.got!, trimmed))
         case .extra(let e): sections = sect("", [Item(id: "extra", title: e.name, picture: .glyph(e.glyph), actions: {
             let home = e.shows(.home)
             return [Action(id: "set", title: "choose where it shows", glyph: .gear, key: .enter) { .after { SettingsWindow.open(.extensions) } },
@@ -296,7 +300,8 @@ final class Launcher {
         case .time: return "search your apps…"
         case .walls: return "search wallpapers…"
         case .dictionary: return "type a word…"
-        case .extra(let e): return e.name
+        case .shop: return "search the store…"
+        case .extra(let e): return e.got.map { $0.about.search ?? "search \($0.about.name)…" } ?? e.name
         case .arrange: return "drag to arrange"
         case .uninstall(let a): return a == nil ? "which app should go?" : "search its files…"
         case .chats: return "search your chats, or ask something new…"
@@ -330,7 +335,7 @@ final class Launcher {
         }
         let mine = Extra.home.all.compactMap(Extra.init)
         if !mine.isEmpty { out.append(Sect(id: "extras", title: "", items: mine.map { e in
-            Item(id: "extra:" + e.rawValue, title: e.name, picture: .glyph(e.glyph), extra: e, actions: {
+            Item(id: "extra:" + e.rawValue, title: e.name, picture: e.picture, extra: e, actions: {
                 [Action(id: "open", title: "open", glyph: .open, key: .enter) { .go(.extra(e)) },
                  Action(id: "arrange", title: "arrange", glyph: .widgets, key: .char("m", .command)) { .go(.arrange) },
                  Action(id: "off", title: "take off the launcher", glyph: .close, key: .char("x", .control)) { e.show(.home, false); return .reload }]
@@ -391,6 +396,7 @@ final class Launcher {
         else if let u = URL(string: "https://" + filled) { NSWorkspace.outside?.open(u) }
     }
 
+    func marketChanged() { if mode == .shop { loading = Market.shared.looking; rebuild() } else if case .extra(let e) = mode, e.got != nil { rebuild() } }
     func wallsChanged() { if mode == .walls { rebuild() } }
     func timeChanged() { if mode == .time { rebuild() } }
     func uninstallChanged() { if case .uninstall(_?) = mode { rebuild() } }
@@ -735,7 +741,7 @@ final class Launcher {
         let sub = argument.map { prefix.isEmpty && !$0.isEmpty ? $0 : c.sub } ?? state ?? c.sub
         var tab: (@MainActor () -> Void)?
         if c.ask != nil, (argument ?? "").isEmpty { tab = { [weak self] in self?.go(.argument(c.id)) } }
-        return Item(id: prefix + c.id, title: c.title, sub: sub, kind: "command", picture: .glyph(c.glyph),
+        return Item(id: prefix + c.id, title: c.title, sub: sub, kind: "command", picture: c.picture ?? .glyph(c.glyph),
                     alias: prefix.isEmpty ? prefs.aliases[c.id] : nil, keys: prefix.isEmpty ? prefs.hotkeys[c.id]?.caps ?? [] : [], learns: prefix.isEmpty,
                     tab: tab, actions: { [weak self] () -> [Action] in
             [Action(id: "run", title: c.verb, glyph: .open, key: .enter, danger: c.confirm, confirm: c.confirm) {

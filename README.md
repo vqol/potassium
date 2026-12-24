@@ -9,7 +9,7 @@
 
 a launcher, a notch and a lock screen for your mac, in one native app.
 
-[install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [wallpapers](#wallpapers) · [privacy](#privacy)
+[install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [store](#store) · [wallpapers](#wallpapers) · [privacy](#privacy)
 
 <img src="media/hero.jpg" alt="the notch playing a song above the launcher's weather page">
 
@@ -123,6 +123,28 @@ claude, chatgpt, gemini, openrouter and ollama in one place, with saved chats. y
 
 claude code uses the login already on your mac. other providers use your own key, stored in your keychain.
 
+## store
+
+extensions and themes, inside the app. type `store` in the launcher and press return to get one.
+
+<img src="media/store.webp" alt="the store in settings, with nine extensions">
+
+an extension can show a live card in the launcher, the notch or on the lock screen, and some can search as you type. each one lists the sites it talks to and can't reach anything else, or your files.
+
+### make your own
+
+extensions are a few lines of javascript. press `start one` in settings, extensions, and you get one that already works:
+
+```js
+potassium.panel(async () => {
+  const reply = await fetch("https://api.github.com/repos/swiftlang/swift")
+  const repo = await reply.json()
+  return [{ name: repo.full_name, detail: "stars", value: repo.stargazers_count }]
+})
+```
+
+[the sdk](sdk) explains the rest. to put yours in the store, add its folder to [store](store) in a pull request. a theme is one small json file.
+
 ## wallpapers
 
 nine wallpapers made for potassium, 3840 × 2400. click one for the full size.
@@ -175,6 +197,8 @@ no account and no tracking. these features use the internet:
 | ai | whichever ai you picked |
 | updates | github, once a day |
 | wallpapers | github, when you open that page |
+| store | github, when you open it |
+| extensions you get | only the sites each one lists |
 
 downloads, web searches and pages you open also go online, as you'd expect.
 

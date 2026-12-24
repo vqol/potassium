@@ -30,7 +30,10 @@ enum Ext: String, CaseIterable {
         case .batteries: Charges.shared.fresh()
         }
     }
-    @MainActor static func freshen() { for e in allCases where e.on { e.fresh() } }
+    @MainActor static func freshen() {
+        for e in allCases where e.on { e.fresh() }
+        for e in Extra.added where e.shows(.notch) || e.shows(.lock) { e.fresh() }
+    }
 }
 
 // MARK: weather
@@ -255,6 +258,15 @@ struct GlancePage: View {
             if Extra.weather.shows(.notch) { card { weather } }
             if Extra.claude.shows(.notch) { card { claude } }
             if Extra.batteries.shows(.notch) { card { if Charges.shared.all.isEmpty, !Charges.shared.looking { note("no batteries found") } else { Rings(size: 46) } } }
+            // three fit side by side
+            ForEach(Extra.added.filter { $0.shows(.notch) }.prefix(max(1, 3 - [Extra.weather, .claude, .batteries].filter { $0.shows(.notch) }.count))) { e in
+                card { VStack(alignment: .leading, spacing: 8) {
+                    Text(e.name).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.dim)
+                    if e.waiting { BoneLines(widths: [0.9, 0.7, 0.8], height: 10, gap: 9) } else { ForEach(Array(e.lines.enumerated()), id: \.offset) { _, l in
+                        HStack(spacing: 7) { if let p = l.part { Ring(part: p, tint: l.tint, size: 13) }; Text(l.name).truncationMode(.tail); Spacer(minLength: 4); Text(l.value).foregroundStyle(l.tint).layoutPriority(1) }.font(.system(size: 12, weight: .medium)).monospacedDigit()
+                    } }
+                }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+            }
         }
         .frame(height: 122)
         .onAppear { Ext.freshen() }

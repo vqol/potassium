@@ -1,0 +1,43 @@
+# checks new entries in store/, and keeps store/index.json up to date so nobody has to
+name: store
+
+on:
+  pull_request:
+    paths: ["store/**", "scripts/store.py"]
+  push:
+    branches: [main]
+    paths: ["store/**", "scripts/store.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 scripts/store.py --check
+
+  index:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: store
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/store.py
+      - run: |
+          if [ -n "$(git status --porcelain store/index.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add store/index.json
+            git commit -m "store: new list"
+            git push
+          fi

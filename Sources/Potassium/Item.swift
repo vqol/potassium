@@ -1,13 +1,16 @@
 import AppKit
 import PotassiumCore
+import SwiftUI
 
 /// One row in the launcher.
 struct Item: Identifiable {
-    enum Picture { case glyph(Glyph), file(String), text(String), logo(String) }
+    enum Picture { case glyph(Glyph), file(String), text(String), logo(String), image(NSImage), colours(UInt32, UInt32) }
     let id: String
     var title: String
     var sub = ""
     var kind = ""
+    /// The colour of what's on the right, when it says something.
+    var tint: Color?
     var picture = Picture.glyph(.spark)
     var alias: String?
     var keys: [String] = []

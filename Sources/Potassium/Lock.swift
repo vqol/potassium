@@ -235,6 +235,9 @@ struct LockWidgets: View {
                     pair("\(Int((Stats.shared.cpu * 100).rounded()))%", "\(Int((Stats.shared.memory * 100).rounded()))% memory · \(Stats.shared.heat)", 18)
                 } }
             }
+            ForEach(Extra.added.filter { $0.shows(.lock) }) { e in
+                if let l = e.lines.first { card { pair(l.value.isEmpty ? l.name : l.value, l.value.isEmpty ? l.detail : l.name, l.value.isEmpty ? 13 : 18).frame(maxWidth: .infinity, alignment: .leading) } }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
