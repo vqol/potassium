@@ -461,7 +461,7 @@ struct AIPage: View {
                         }
                         .padding(.horizontal, 14)
                     }
-                    Text(!here ? "\(pick.name) isn’t on this mac yet. install it and log in, then this works." : p.aiTools ? "uses your own login, its limits and its own settings. it can run commands and change files, the same as in a terminal. it can’t stop to ask you, so anything that needs a yes is turned down." : "it can only answer.")
+                    Text(!here ? "\(pick.name) isn’t on this mac yet. install it and log in, then this works." : p.aiTools ? "uses your own login, its limits and its own settings. it can run commands and change files, the same as in a terminal. when something needs a yes, you’re asked in the chat, or in the notch if it’s closed." : "it can only answer.")
                         .font(.system(size: 12.5)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 10).padding(.leading, 2)
                 }
                 GroupTitle("chats and pictures").padding(.top, 20).padding(.bottom, 8)

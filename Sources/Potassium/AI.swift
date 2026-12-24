@@ -72,6 +72,7 @@ enum Keys {
     fileprivate(set) var now: Asker = .init()
     private init() {}
     fileprivate(set) var going: [Asker] = []
+    func asks(_ id: String) -> Bool { Asks.shared.all.contains { $0.chat.chat == id } }
     func busy(_ id: String) -> Bool { (going + [now]).contains { $0.chat == id && $0.busy } }
 }
 
@@ -149,8 +150,17 @@ enum Keys {
         t.going.removeAll { $0 === a || !$0.busy }
         if old.busy { t.going.append(old) }
         t.now = a
+        Asks.shared.place()
     }
     static func fresh() { swap(Asker()) }
+    func bring() { Self.swap(self) }
+    func refused(_ a: Ask) {
+        guard let t = turns.last else { return }
+        edit(t.id) { t in
+            if a.steps.isEmpty { t.steps.append("not allowed: " + a.title) }
+            for s in a.steps { if let i = t.steps.lastIndex(of: s) { t.steps[i] = Agents.didnt(s) } else { t.steps.append(Agents.didnt(s)) } }
+        }
+    }
     /// A new chat, if the last one is from a while ago.
     static func settle() { if Date().timeIntervalSince(shared.used) > 900, !shared.busy { fresh() } }
 
@@ -271,7 +281,9 @@ enum Keys {
                     case .gap: if !ink.isEmpty { flow("\n\n", id) }
                     case .model(let m): edit(id) { $0.model = m }
                     case .thread(let s): thread = s; branch = false
-                    case .step(let s): edit(id) { if $0.steps.last != s { $0.steps.append(s) } }
+                    case .ask(let a): Asks.shared.add(a, self)
+                    case .unask(let a): Asks.shared.drop(a)
+                    case .step(let s): edit(id) { if $0.steps.last != s, !(s.hasPrefix("didn’t ") || s.hasPrefix("not allowed: ")) || !$0.steps.contains(s) { $0.steps.append(s) } }
                     }
                 }
                 guard !Task.isCancelled else { return }
@@ -294,6 +306,7 @@ enum Keys {
             }
             used = Date()
             task = nil
+            Asks.shared.drop(self)
             save()
             let ok = turns.last?.state == .done
             if ok, !next.isEmpty { let n = next.removeFirst(); return send(n.question, n.pictures, n.who) }
@@ -341,6 +354,7 @@ enum Keys {
     func halt() { next = []; stop() }
 
     func stop() {
+        Asks.shared.drop(self)
         task?.cancel()
         task = nil
         pour?.cancel()
@@ -370,7 +384,7 @@ enum Keys {
         }
     }
 
-    enum Piece: Sendable { case text(String), gap, model(String), thread(String), step(String) }
+    enum Piece: Sendable { case text(String), gap, model(String), thread(String), step(String), ask(Ask), unask(String) }
 
     nonisolated private static func stream(_ o: Order) -> AsyncThrowingStream<Piece, Error> {
         AsyncThrowingStream { c in

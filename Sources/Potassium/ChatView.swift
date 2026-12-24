@@ -248,6 +248,7 @@ struct Composer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * m.s) {
+            if let a = Asks.shared.of(ai) { AskCard(ask: a, m: m).transition(.opacity) }
             if !ai.pictures.isEmpty { waiting }
             bar
         }

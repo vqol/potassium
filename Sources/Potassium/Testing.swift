@@ -12,6 +12,8 @@ import AppKit
             case "prefs": if let d = v.data(using: .utf8), let edit = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { patch(edit) }
             case "setup": SetupWindow.open(step: Int(v) ?? 0)
             case "dump": dump(to: v)
+            case "say": if let a = Asks.shared.all.first?.ask { Asks.shared.answer(a, v == "yes") }
+            case "hide": LauncherWindow.shared.hide()
             case "rub": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.deleteBackward(_:))) }
             case "left": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.moveLeft(_:))) }
             case "tab": SettingsModel.shared.tab = Int(v) ?? 0
@@ -30,6 +32,7 @@ import AppKit
             case "ndrag": drag(v.split(separator: ",").compactMap { Double($0) }, NSApp.windows.first { $0.contentView is NotchHost })
             case "bright": if let n = Double(v) { _ = Brightness.set(Float(n)) }
             case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
+            case "nclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.level.rawValue == Int(CGWindowLevelForKey(.mainMenuWindow)) + 3 }) }
             case "plug": Power.shared.flash()
             case "timer": Timers.shared.add(Double(v) ?? 60, "tea")
             case "shelf": Shelf.shared.add([URL(filePath: v)])
@@ -88,6 +91,7 @@ import AppKit
         func inks(_ v: NSView) -> [Ink] { (v as? Ink).map { [$0] } ?? v.subviews.flatMap(inks) }
         for w in NSApp.windows { for i in w.contentView.map(inks) ?? [] { out += "ink \(i.about)\n" } }
         out += "sessions claude \(Sessions.shared.rows.filter { !$0.codex }.count) codex \(Sessions.shared.rows.filter(\.codex).count) looking \(Sessions.shared.looking) going \(Talks.shared.going.count) next \(Asker.shared.next.count) folder \(Asker.shared.folder ?? "-") thread \(Asker.shared.source?.id ?? "-") more \(Asker.shared.more) turns \(Asker.shared.turns.count)\n"
+        out += "asks \(Asks.shared.all.map { "\($0.ask.title): \($0.ask.detail) fits \($0.ask.fits)" }) up \(Asks.shared.up != nil)\n"
         let sp = SpeedTest.shared
         out += "speed \(sp.stage) \(sp.downs.count) \(sp.ups.count) \(sp.short) \(sp.delay ?? 0) \(sp.busyDelay ?? 0)\n"
         if let t = Asker.shared.turns.last { out += "long \(t.answer.count) \(t.state)\n" }

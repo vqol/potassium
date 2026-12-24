@@ -127,6 +127,7 @@ final class Launcher {
         default: break
         }
         changed()
+        Asks.shared.place()
     }
 
     // MARK: typing
@@ -878,7 +879,7 @@ final class Launcher {
         var all: [(at: Date, item: Item)] = []
         if chatFilter == .all || chatFilter == .potassium {
             all += Chats.shared.rows.filter { fits($0.title, $0.words) }.map { r in
-                (r.at, Item(id: "chat:" + r.id, title: r.title, sub: "potassium", kind: Talks.shared.busy(r.id) ? "answering…" : ago(r.at), picture: .logo(r.ai.logo)) { [
+                (r.at, Item(id: "chat:" + r.id, title: r.title, sub: "potassium", kind: Talks.shared.asks(r.id) ? "needs a yes or no" : Talks.shared.busy(r.id) ? "answering…" : ago(r.at), picture: .logo(r.ai.logo)) { [
                     Action(id: "open", title: "open chat", glyph: .open, key: .enter) { Asker.open(r.id); return .go(.ai("")) },
                     Action(id: "new", title: "new chat", glyph: .plus, key: .char("n", .command)) { Asker.fresh(); return .go(.ai("")) },
                     Action(id: "delete", title: "delete chat", glyph: .trash, key: .init(press: .code(51), mods: .command), danger: true, confirm: true) { Chats.shared.delete(r.id); return .reload },
@@ -1133,6 +1134,10 @@ final class Launcher {
             }
         }
         if case .ai = mode {
+            if let a = Asks.shared.of(.shared) {
+                if e.keyCode == 36, mods == .command { if !e.isARepeat { Asks.shared.answer(a, true) }; return true }
+                if e.keyCode == 2, mods == .command { if !e.isARepeat { Asks.shared.answer(a, false) }; return true }
+            }
             switch (e.keyCode, mods) {
             case (45, .command): newChat(); return true
             // rubbing out what you typed shouldn't throw you out of the chat

@@ -71,7 +71,11 @@ final class LauncherPanel: NSPanel {
     }
 
     /// Comes back to the terminal if that's where you were, so a long job is one press away.
-    func toggle() { isOpen ? hide() : show(wasTerminal && !Terms.shared.all.isEmpty ? .terminal : wasChat && (Asker.shared.busy || Date().timeIntervalSince(Asker.shared.used) < 600) ? .ai("") : .root) }
+    func toggle() {
+        // straight to whoever is waiting for you
+        if !isOpen, let e = Asks.shared.all.first { return Asks.shared.open(e) }
+        isOpen ? hide() : show(wasTerminal && !Terms.shared.all.isEmpty ? .terminal : wasChat && (Asker.shared.busy || Date().timeIntervalSince(Asker.shared.used) < 600) ? .ai("") : .root)
+    }
     private var wasTerminal = false, wasChat = false
     var first: NSResponder? { panel?.firstResponder }
 
@@ -90,6 +94,7 @@ final class LauncherPanel: NSPanel {
         if Home.offScreen > 0 { panel.orderFrontRegardless() } else { panel.makeKeyAndOrderFront(nil) }
         panel.displayIfNeeded()
         isOpen = true
+        Asks.shared.place()
         CATransaction.flush()
         timings = timings.suffix(19) + [(CACurrentMediaTime() - began) * 1000]
         Feedback.tap()
@@ -104,6 +109,7 @@ final class LauncherPanel: NSPanel {
         Peek.shared.close()
         panel?.orderOut(nil)
         Launcher.shared.closed()
+        Asks.shared.place()
     }
 
     /// Slightly above the exact middle, unless you've picked high or low.
