@@ -14,7 +14,7 @@ private func read(_ s: String) -> Phrase? { Phrase.read(s, now: now, calendar: c
         ("half an hour timer", 1800, ""), ("start a timer for a quarter of an hour", 900, ""), ("timer for twenty five minutes", 1500, ""), ("a timer for 1:30", 90, ""), ("timer for a couple of minutes", 120, ""),
         ("can you set a timer for five minutes please?", 300, ""), ("10 minute pasta timer", 600, "pasta"), ("tea timer 3m", 180, "tea"), ("set a timer for 5 minutes called Green Tea", 300, "Green Tea"), ("timer for eggs 6 min", 360, "eggs"),
         ("timer 5 tea", 300, "tea"), ("remind me in 10 minutes to call mum", 600, "call mum"), ("remind me to call mum in 10 minutes", 600, "call mum"), ("remind me to set the table in 5 min", 300, "set the table"),
-        ("remind me at 5pm to leave", 10800, "leave"), ("remind me to leave at 17:30", 12600, "leave"), ("wake me at 7am", 61200, ""), ("set an alarm for 3pm", 3600, ""), ("in 10 minutes call mum", 600, "call mum"), ("3m", 180, ""), ("180s", 180, ""), ("20 minutes", 1200, ""),
+        ("remind me at 5pm to leave", 10800, "leave"), ("remind me to leave at 17:30", 12600, "leave"), ("wake me at 7am", 61200, ""), ("set an alarm for 3pm", 3600, ""), ("in 10 minutes call mum", 600, "call mum"), ("5 minute nine vicious listening sesh", 300, "nine vicious listening sesh"), ("20 min nap", 1200, "nap"), ("3m", 180, ""), ("180s", 180, ""), ("20 minutes", 1200, ""),
     ]
     for (s, t, l) in all { #expect(read(s) == .timer(t, l), "\(s)") }
     #expect(read("cancel the timer") == .stopTimers)
@@ -32,7 +32,7 @@ private func read(_ s: String) -> Phrase? { Phrase.read(s, now: now, calendar: c
 }
 
 @Test func leavesOrdinarySearchesAlone() {
-    for s in ["timer", "remind", "safari", "3 + 4", "12", "5 km in miles", "3 minutes in seconds", "in 3 weeks", "days until christmas", "5pm london in tokyo", "volume", "mute", "dark mode", "minecraft", "1:30", "weather in tokyo", "keep", "system settings", "one", "a", "half", "timer for 40 hours", "volume 400", "what's the weather in tokyo", "time in 3 hours", "alarm clock", "awake", "10m to ft"] {
+    for s in ["timer", "remind", "safari", "3 + 4", "12", "5 km in miles", "3 minutes in seconds", "in 3 weeks", "days until christmas", "5pm london in tokyo", "volume", "mute", "dark mode", "minecraft", "1:30", "weather in tokyo", "keep", "system settings", "one", "a", "half", "timer for 40 hours", "volume 400", "what's the weather in tokyo", "time in 3 hours", "alarm clock", "awake", "10m to ft", "5 min to hours", "5 minute in seconds", "1 hour ago", "5 km run"] {
         #expect(read(s) == nil, "\(s): \(String(describing: read(s)))")
     }
 }

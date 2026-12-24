@@ -242,6 +242,8 @@ import PotassiumCore
     }
 
     #if DEBUG
+    func pretend(cover: NSImage) { art = cover }
+    func pretend(lrc: String, at seconds: Double) { lyrics = Lyrics(lrc: lrc); position = seconds; at = Date(); Notch.shared.settle() }
     func pretend(paused: Bool) { playing = !paused; Notch.shared.settle() }
     func pretendWaiting() { clear(); fetching = true; finding = true; Notch.shared.settle() }
     func pretend(_ words: Bool) {

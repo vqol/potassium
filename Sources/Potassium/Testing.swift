@@ -22,6 +22,9 @@ import SwiftUI
             case "tab": SettingsModel.shared.tab = Int(v) ?? 0
             case "notch": if v == "-1" { Notch.shared.hide() } else { Notch.shared.show(); Notch.shared.go(.init(rawValue: Int(v) ?? 0) ?? .home) }
             case "song": NowPlaying.shared.pretend(v == "words")
+            case "cover": if let i = NSImage(contentsOf: URL(filePath: v)) { NowPlaying.shared.pretend(cover: i) }
+            // timed words from a file, and how far into the song to be
+            case "lrc": let q = v.components(separatedBy: "|"); if q.count == 2, let t = try? String(contentsOfFile: q[0], encoding: .utf8) { NowPlaying.shared.pretend(lrc: t, at: Double(q[1]) ?? 0) }
             case "pop": Pops.shared.show(v == "bright" ? .brightness(75) : v == "pods" ? .device("airpods pro", 82) : v == "say" ? .notice("timer set", bad: false) : .volume(Int(v) ?? 60, muted: false), for: 6)
             case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
             case "snap": snap(to: v)

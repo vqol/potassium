@@ -141,6 +141,10 @@ public enum Phrase: Equatable, Sendable {
         guard timer || remind else {
             // nothing but a length of time
             if let l = length(in: s), l.range == s.startIndex..<s.endIndex, !low.contains(":"), l.seconds <= 86400 { return .timer(l.seconds, "") }
+            // "5 minute nap": a length written out, then what it's for. "5 minutes in seconds" is a sum
+            if let m = s.firstMatch(of: /(?i)^\d+(?:\.\d+)?[ -](?:sec|second|min|minute|hr|hour) (?!(?:in|to|as|from|before|after|ago|until|till|per|and|is|are|or|x|sec|secs|second|seconds|min|mins|minute|minutes)\b)[a-z]/), let l = length(in: s), l.range.lowerBound == s.startIndex, l.range.upperBound < m.range.upperBound, l.seconds <= 86400 {
+                return .timer(l.seconds, label(String(s[l.range.upperBound...])))
+            }
             // "in 10 minutes call mum"
             if low.hasPrefix("in "), let l = length(in: s), s.distance(from: s.startIndex, to: l.range.lowerBound) == 3, l.seconds <= 86400 {
                 let rest = String(s[l.range.upperBound...])

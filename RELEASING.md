@@ -1,6 +1,5 @@
 # before the first release
 
-- [ ] choose a licence and add a `LICENSE` file. MIT is the simple one.
 - [ ] make github.com/vqol/potassium public, without `potassium-handoff/` (it's in `.gitignore`).
 
 # each release
