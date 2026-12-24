@@ -288,14 +288,14 @@ struct GlancePage: View {
 struct ExtensionsPage: View {
     @State private var set = 0
     @State private var city = Store.shared.prefs.city
-    private struct Card1 { let glyph: Glyph, name: String, sub: String, sets: Set<Int>; var ext: Ext?; var path: WritableKeyPath<Prefs, Bool>?; var inside = false }
+    private struct Card1 { let glyph: Glyph, name: String, sub: String, sets: Set<Int>; var ext: Ext?; var path: WritableKeyPath<Prefs, Bool>?; var inside = false; var lock: LockWidget? }
     // starter sets: 1 everyday, 2 coding, 3 work, 4 looking after your mac
     private let all: [Card1] = [
-        .init(glyph: .sun, name: "weather", sub: "hourly and rain", sets: [1], ext: .weather), .init(glyph: .gauge, name: "claude usage", sub: "tokens by project", sets: [2], ext: .claude), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", sets: [1, 4], ext: .batteries),
-        .init(glyph: .calendar, name: "calendar", sub: "next event, join call", sets: [1, 3], path: \.notchCalendar), .init(glyph: .pulse, name: "system monitor", sub: "temps and memory", sets: [2, 4], inside: true), .init(glyph: .gauge, name: "chatgpt usage", sub: "codex limits", sets: [2]),
-        .init(glyph: .term, name: "coding agents", sub: "live tasks, done alerts", sets: [2]), .init(glyph: .translate, name: "translate", sub: "any language", sets: [1, 3]), .init(glyph: .doc, name: "notes", sub: "floating markdown", sets: [1, 3]),
+        .init(glyph: .sun, name: "weather", sub: "hourly and rain", sets: [1], ext: .weather, lock: .weather), .init(glyph: .gauge, name: "claude usage", sub: "tokens by project", sets: [2], ext: .claude, lock: .claude), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", sets: [1, 4], ext: .batteries, lock: .batteries),
+        .init(glyph: .calendar, name: "calendar", sub: "next event, join call", sets: [1, 3], path: \.notchCalendar, lock: .next), .init(glyph: .pulse, name: "system monitor", sub: "temps and memory", sets: [2, 4], inside: true, lock: .system), .init(glyph: .gauge, name: "chatgpt usage", sub: "codex limits", sets: [2]),
+        .init(glyph: .term, name: "coding agents", sub: "live tasks, done alerts", sets: [2]), .init(glyph: .translate, name: "translate", sub: "any language", sets: [1, 3]), .init(glyph: .doc, name: "notes", sub: "search “notes”", sets: [1, 3], inside: true),
         .init(glyph: .camera, name: "capture", sub: "shots and recording", sets: [3]), .init(glyph: .sound, name: "sound mixer", sub: "volume per app", sets: [4]), .init(glyph: .tv, name: "displays", sub: "monitor brightness", sets: [4]),
-        .init(glyph: .hammer, name: "cleaner", sub: "uninstall and tidy", sets: [4]), .init(glyph: .moon, name: "focus", sub: "block on a timer", sets: [3]), .init(glyph: .shuffle, name: "media tools", sub: "compress and gif", sets: [3]),
+        .init(glyph: .hammer, name: "app uninstaller", sub: "search “uninstall”", sets: [4], inside: true), .init(glyph: .moon, name: "focus", sub: "block on a timer", sets: [3]), .init(glyph: .shuffle, name: "media tools", sub: "compress and gif", sets: [3]),
         .init(glyph: .chip, name: "developer", sub: "brew, ports, github", sets: [2]), .init(glyph: .globe, name: "browser", sub: "tabs and history", sets: [1]), .init(glyph: .search, name: "spotify", sub: "search your library", sets: [1]),
     ]
 
@@ -320,14 +320,14 @@ struct ExtensionsPage: View {
                         Card(radius: 14) {
                             HStack(spacing: 10) {
                                 Tile(glyph: e.glyph, size: 30)
-                                VStack(alignment: .leading, spacing: 3) { Text(e.name).font(.system(size: 13, weight: .semibold)); Text(e.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint) }.lineLimit(1)
+                                VStack(alignment: .leading, spacing: 3) { Text(e.name).font(.system(size: 13, weight: .semibold)); Text(e.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint); if let w = e.lock { LockChip(widget: w, name: e.name).padding(.top, 3) } }.lineLimit(1)
                                 Spacer(minLength: 0)
                                 if let x = e.ext { button(x.on, e.name) { x.set(!x.on) } }
                                 else if let p = e.path { button(Store.shared.prefs[keyPath: p], e.name) { Store.shared.change { $0[keyPath: p].toggle() } } }
                                 else if e.inside { Text("built in").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint) }
                                 else { Soon() }
                             }
-                            .padding(.horizontal, 12).frame(height: 76)
+                            .padding(.horizontal, 12).frame(height: 92)
                         }
                         .opacity(ready ? 1 : 0.5)
                     }

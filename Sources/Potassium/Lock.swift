@@ -18,7 +18,8 @@ import SwiftUI
     fileprivate static let room = 40.0
     private var hold: IOPMAssertionID = 0
     private var letGo: Timer?
-    private var wakes: NSObjectProtocol?
+    private var wakes: [NSObjectProtocol] = []
+    private var reading = false
 
     func sync() {
         let want = Store.shared.prefs.lockScreen
@@ -42,9 +43,12 @@ import SwiftUI
         Ext.freshen()
         Agenda.shared.read()
         build()
+        read(true)
         stayOn()
         // if it did go off, it gets its time again when you wake it
-        wakes = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { if Lock.shared.locked { Lock.shared.stayOn() } } }
+        for (n, on) in [(NSWorkspace.screensDidWakeNotification, true), (NSWorkspace.screensDidSleepNotification, false)] {
+            wakes.append(NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in MainActor.assumeIsolated { if Lock.shared.locked { Lock.shared.read(on); if on { Lock.shared.stayOn() } } } })
+        }
         // the forecast, the next event and the batteries move on while it's locked
         tick = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in MainActor.assumeIsolated { Ext.freshen(); Agenda.shared.read() } }
     }
@@ -65,14 +69,23 @@ import SwiftUI
 
     func hide() {
         release()
-        wakes.map(NSWorkspace.shared.notificationCenter.removeObserver)
-        wakes = nil
+        wakes.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        wakes = []
+        read(false)
         locked = false
         tick?.invalidate()
         tick = nil
         windows.forEach { $0.orderOut(nil) }
         windows = []
         if startedMusic { NowPlaying.shared.stop(); startedMusic = false }
+    }
+
+    /// Only measures your mac while there's something to see.
+    private func read(_ on: Bool) {
+        let want = on && LockWidget.system.on
+        guard want != reading else { return }
+        reading = want
+        want ? Stats.shared.watch() : Stats.shared.unwatch()
     }
 
     func toggleWords() { move(stage.big == .words ? stage.before : .words) }
@@ -159,7 +172,11 @@ private final class Pane: NSPanel {
 // MARK: what's on it
 
 private extension View {
-    func glassCard(_ radius: Double) -> some View { shadow(color: .black.opacity(0.35), radius: 3, y: 1).glassEffect(.clear.tint(.black.opacity(0.38)).interactive(), in: .rect(cornerRadius: radius, style: .continuous)) }
+    @ViewBuilder func glassCard(_ radius: Double) -> some View {
+        // glass doesn't show up in pictures, so a hidden test copy gets a plain card
+        if Home.offScreen > 0 { background(Color(white: 0.2), in: .rect(cornerRadius: radius, style: .continuous)) }
+        else { shadow(color: .black.opacity(0.35), radius: 3, y: 1).glassEffect(.clear.tint(.black.opacity(0.38)).interactive(), in: .rect(cornerRadius: radius, style: .continuous)) }
+    }
     /// Interactive glass: it swells and lights up when pressed. Apple's ready-made glass button greys its icon here.
     func glassButton(_ on: Bool = false) -> some View { glassEffect((on ? Glass.clear.tint(.white.opacity(0.35)) : .clear).interactive(), in: .circle).contentShape(.circle) }
 }
@@ -176,10 +193,12 @@ struct LockWidgets: View {
     var body: some View {
         let p = Store.shared.prefs
         HStack(spacing: 14) {
-            if p.widgets.contains("weather"), Ext.weather.on, let f = Sky.shared.now {
+            if p.widgets.contains("weather"), Ext.weather.on {
                 card { HStack(spacing: 12) {
-                    Image(systemName: Forecast.symbol(f.code, day: f.day)).font(.system(size: 22))
-                    pair("\(f.temp)°", Sky.shared.line, 20)
+                    if let f = Sky.shared.now {
+                        Image(systemName: Forecast.symbol(f.code, day: f.day)).font(.system(size: 22))
+                        pair("\(f.temp)°", Sky.shared.line, 20)
+                    } else { Icon(.cloud, 22); pair("weather", Store.shared.prefs.city.isEmpty ? "add your city" : Sky.shared.line, 14) }
                 } }
             }
             if p.widgets.contains("batteries"), Ext.batteries.on, !Charges.shared.all.isEmpty { card { Rings(size: 32) } }
@@ -192,8 +211,18 @@ struct LockWidgets: View {
                 }
                 .frame(width: 154)
             }
-            if p.widgets.contains("claude"), Ext.claude.on, let t = ClaudeUsage.shared.totals {
-                card { HStack(spacing: 12) { Icon(.gauge, 22); pair(ClaudeTotals.short(t.fiveHours), "last 5 hours", 18) } }
+            if p.widgets.contains("claude"), Ext.claude.on {
+                card { HStack(spacing: 12) {
+                    Icon(.gauge, 22)
+                    if let t = ClaudeUsage.shared.totals { pair(ClaudeTotals.short(t.fiveHours), "last 5 hours", 18) }
+                    else if ClaudeUsage.shared.missing { pair("claude", "not on this mac", 14) } else { BoneLines(widths: [0.6, 0.9], height: 9, gap: 7) }
+                } }
+            }
+            if p.widgets.contains("system") {
+                card { HStack(spacing: 12) {
+                    Icon(.pulse, 22)
+                    pair("\(Int((Stats.shared.cpu * 100).rounded()))%", "\(Int((Stats.shared.memory * 100).rounded()))% memory · \(Stats.shared.heat)", 18)
+                } }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -243,7 +272,7 @@ private struct LockScene: View {
         let cover = big == .small ? CGRect(x: player.minX + 16, y: player.minY + 16, width: 56, height: 56) : CGRect(x: player.midX - art / 2, y: player.minY - 16 - art, width: art, height: art)
         ZStack(alignment: .topLeading) {
             Color.clear
-            if p.lockWidgets, big == .small || !on { LockWidgets().frame(width: 660, height: 90).offset(x: mid - 330, y: stage.widgetsAt).transition(.haze(0, 0)) }
+            if p.lockWidgets, big == .small || !on { LockWidgets().frame(width: 860, height: 90).offset(x: mid - 430, y: stage.widgetsAt).transition(.haze(0, 0)) }
             if on {
                 LockPlayer(stage: stage).frame(width: player.width, height: player.height).offset(x: player.minX, y: player.minY)
                 Button { Lock.shared.toggleArt() } label: { Cover(size: cover.width) }

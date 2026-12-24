@@ -312,11 +312,10 @@ struct MusicPage: View {
 
 
 struct WidgetsPage: View {
-    private struct One { let glyph: Glyph, name: String, sub: String; var id: String?; var ext: Ext? }
-    private let all: [One] = [.init(glyph: .cloud, name: "weather", sub: "and when rain starts", id: "weather", ext: .weather), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", id: "batteries", ext: .batteries), .init(glyph: .calendar, name: "next up", sub: "your next event", id: "next"),
-                              .init(glyph: .gauge, name: "claude usage", sub: "the last 5 hours", id: "claude", ext: .claude), .init(glyph: .timer, name: "countdown", sub: "days until anything"), .init(glyph: .sun, name: "sunset", sub: "when it gets dark")]
+    private struct One { let glyph: Glyph, name: String, sub: String; var id: LockWidget? }
+    private let all: [One] = [.init(glyph: .cloud, name: "weather", sub: "and when rain starts", id: .weather), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", id: .batteries), .init(glyph: .calendar, name: "next up", sub: "your next event", id: .next),
+                              .init(glyph: .gauge, name: "claude usage", sub: "the last 5 hours", id: .claude), .init(glyph: .pulse, name: "system monitor", sub: "processor, memory and heat", id: .system), .init(glyph: .timer, name: "countdown", sub: "days until anything"), .init(glyph: .sun, name: "sunset", sub: "when it gets dark")]
     var body: some View {
-        let on = Store.shared.prefs.widgets
         Page(title: "widgets", sub: "for your lock screen. all free.") {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(all, id: \.name) { w in
@@ -329,11 +328,7 @@ struct WidgetsPage: View {
                                 VStack(alignment: .leading, spacing: 2) { Text(w.name).font(.system(size: 13, weight: .semibold)); Text(w.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint) }
                                 Spacer()
                                 if let id = w.id {
-                                    // turning one on adds the extension it reads from
-                                    Toggle2(w.name, on: Binding(get: { on.contains(id) && w.ext?.on != false }, set: { v in
-                                        if v, let e = w.ext, !e.on { e.set(true) }
-                                        Store.shared.change { p in p.widgets.removeAll { $0 == id }; if v { p.widgets.append(id) } }
-                                    }), small: true)
+                                    Toggle2(w.name, on: Binding(get: { id.on }, set: { id.set($0) }), small: true)
                                 } else { Soon() }
                             }
                             .padding(.horizontal, 14).padding(.bottom, 13).padding(.top, 2)

@@ -44,6 +44,8 @@ import SwiftUI
             case "time": ScreenTime.shared.pretend(); ScreenTime.shared.week = v == "week"; LauncherWindow.shared.show(.time)
             case "gone": LauncherWindow.shared.show(.uninstall(AppEntry(path: v, name: "Thing", folded: "thing", bundleID: Bundle(path: v)?.bundleIdentifier)))
             case "everyday": SettingsWindow.open(.everyday); SettingsModel.shared.tab = Int(v) ?? 0
+            case "page": SettingsWindow.open(SettingsPage(rawValue: v))
+            case "chip": if let w = LockWidget(rawValue: v) { w.set(!w.on) }
             case "number": try? "\(NSApp.windows.filter { $0.isVisible && $0.frame.minY < -3000 }.max { $0.frame.width < $1.frame.width }?.windowNumber ?? 0)".write(toFile: v, atomically: true, encoding: .utf8)
             // out.png,milliseconds after now: several pictures of something moving
             case "film": for (i, at) in [15, 60, 110, 170, 260, 420].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(at)) { snap(to: v + "\(i).png") } }
@@ -119,6 +121,7 @@ import SwiftUI
         for f in Loads.shared.files { out += "load \(f.name) \(f.state) \(f.got)/\(f.total) \(f.why) \(f.path)\n" }
         out += "loads speed \(Int(Loads.shared.speed)) ticks \(Loads.shared.ticks.count) offer \(Loads.shared.offer?.name ?? "-")\n"
         out += "mic muted \(Mic.shared.muted) \(Mic.shared.name)\n"
+        out += "locks \(LockWidget.allCases.filter(\.on).map(\.rawValue)) ext \(Store.shared.prefs.extensions)\n"
         let sp = SpeedTest.shared
         out += "speed \(sp.stage) \(sp.downs.count) \(sp.ups.count) \(sp.short) \(sp.delay ?? 0) \(sp.busyDelay ?? 0)\n"
         if let t = Asker.shared.turns.last { out += "long \(t.answer.count) \(t.state)\n" }
