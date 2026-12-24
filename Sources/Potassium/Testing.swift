@@ -28,7 +28,7 @@ import SwiftUI
             // timed words from a file, and how far into the song to be
             case "lrc": let q = v.components(separatedBy: "|"); if q.count == 2, let t = try? String(contentsOfFile: q[0], encoding: .utf8) { NowPlaying.shared.pretend(lrc: t, at: Double(q[1]) ?? 0) }
             case "pop": Pops.shared.show(v == "bright" ? .brightness(75) : v == "pods" ? .device("airpods pro", 82) : v == "say" ? .notice("timer set", bad: false) : .volume(Int(v) ?? 60, muted: false), for: 6)
-            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
+            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "walls" ? .walls : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
             case "snap": snap(to: v)
             // the widest hidden window's number, for a picture taken from outside
             case "note": if v == "new" { Notes.shared.show(new: true) } else if v == "list" { Notes.shared.browsing.toggle() } else { Notes.shared.show() }

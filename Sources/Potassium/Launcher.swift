@@ -8,7 +8,7 @@ final class Launcher {
     static let shared = Launcher()
 
     enum Mode: Equatable {
-        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), dictionary(String), extra(Extra), arrange, ai(String), pick(Picks.Kind), web(URL), terminal
+        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, walls, uninstall(AppEntry?), dictionary(String), extra(Extra), arrange, ai(String), pick(Picks.Kind), web(URL), terminal
         case recents(AppEntry), argument(String)
         case alias(String, String), hotkey(String, String), keyword(String)
     }
@@ -131,6 +131,7 @@ final class Launcher {
         case .speed: SpeedTest.shared.start()
         case .loads: Loads.shared.load()
         case .time: ScreenTime.shared.load()
+        case .walls: Walls.shared.open()
         case .uninstall(let a?): Uninstall.shared.look(a)
         case .extra(let e): e.fresh()
         case .root:
@@ -245,6 +246,7 @@ final class Launcher {
         case .chats: sections = chatSections()
         case .loads: sections = loadSections()
         case .time: sections = timeSections()
+        case .walls: let q = Fuzzy.fold(trimmed); sections = sect("", Walls.shared.all.filter { q.isEmpty || Fuzzy.fold($0.name + " " + $0.about).contains(q) }.map(Walls.shared.item))
         case .uninstall(let a): sections = uninstallSections(a)
         case .dictionary: Meaning.shared.look(trimmed); sections = meaningSections()
         case .arrange: sections = sect("", [Item(id: "arranged", title: "arrange", picture: .glyph(.widgets), actions: {
@@ -292,6 +294,7 @@ final class Launcher {
         case .speed: return "how fast your internet is"
         case .loads: return "paste a link to download it…"
         case .time: return "search your apps…"
+        case .walls: return "search wallpapers…"
         case .dictionary: return "type a word…"
         case .extra(let e): return e.name
         case .arrange: return "drag to arrange"
@@ -388,6 +391,7 @@ final class Launcher {
         else if let u = URL(string: "https://" + filled) { NSWorkspace.outside?.open(u) }
     }
 
+    func wallsChanged() { if mode == .walls { rebuild() } }
     func timeChanged() { if mode == .time { rebuild() } }
     func uninstallChanged() { if case .uninstall(_?) = mode { rebuild() } }
     func uninstalled() { if case .uninstall(_?) = mode { enter(.uninstall(nil), "") } }
@@ -1037,7 +1041,7 @@ final class Launcher {
         guard count > 0 else { return }
         moved = true
         confirming = nil
-        if mode == .emoji { gridMove(by) } else { selected = (selected + by + count) % count }
+        if mode == .emoji { gridMove(by) } else if mode == .walls { let n = selected + by * WallGrid.columns; if n >= 0, n < count { selected = n } else if by > 0, selected / WallGrid.columns < (count - 1) / WallGrid.columns { selected = count - 1 } } else { selected = (selected + by + count) % count }
         Feedback.tap()
     }
 
@@ -1447,8 +1451,8 @@ final class Launcher {
             return true
         case (126, []), (35, .control): move(-1); return true
         case (125, []), (45, .control): move(1); return true
-        case (123, []) where mode == .emoji: if selected > 0 { moved = true; selected -= 1; Feedback.tap() }; return true
-        case (124, []) where mode == .emoji: if selected < count - 1 { moved = true; selected += 1; Feedback.tap() }; return true
+        case (123, []) where mode == .emoji || mode == .walls: if selected > 0 { moved = true; selected -= 1; Feedback.tap() }; return true
+        case (124, []) where mode == .emoji || mode == .walls: if selected < count - 1 { moved = true; selected += 1; Feedback.tap() }; return true
         case (36, []), (76, []): choose(); return true
         case (48, []): current?.tab?(); return true
         case (40, .command): toggleActions(); return true

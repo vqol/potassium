@@ -9,7 +9,7 @@
 
 a launcher, a notch and a lock screen for your mac, in one native app.
 
-[install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [privacy](#privacy)
+[install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [wallpapers](#wallpapers) · [privacy](#privacy)
 
 <img src="media/hero.jpg" alt="the notch playing a song above the launcher's weather page">
 
@@ -19,17 +19,28 @@ potassium replaces the handful of small apps most people run side by side: a lau
 
 ## install
 
-you need macos 26 or later and a mac with apple silicon. the installer builds the app on your mac, which takes a minute or two.
+you need macos 26 or later and a mac with apple silicon. the installer builds the app on your mac, which takes two or three minutes.
 
 ```bash
-gh repo clone vqol/potassium
+curl -fsSL https://raw.githubusercontent.com/vqol/potassium/main/install.sh | bash
 ```
 
-```bash
-cd potassium && ./install.sh --here
-```
+<a href="media/install.mp4"><img src="media/install.webp" alt="the installer building potassium in a terminal"></a>
+
+<sub>most of the build is cut from this clip.</sub>
 
 then press **⌥ space**.
+
+<details>
+<summary>install from a clone instead</summary>
+<br>
+
+```bash
+gh repo clone vqol/potassium && cd potassium && ./install.sh --here
+```
+
+add `--plain` for text only.
+</details>
 
 ## launcher
 
@@ -105,6 +116,32 @@ claude, chatgpt, gemini, openrouter and ollama in one place, with saved chats. y
 
 claude code uses the login already on your mac. other providers use your own key, stored in your keychain.
 
+## wallpapers
+
+nine wallpapers made for potassium, 3840 × 2400. click one for the full size.
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="wallpaper/silver.jpg"><img src="wallpaper/small/silver.jpg" alt="silver"></a><br><sub>silver</sub></td>
+<td width="33%" align="center"><a href="wallpaper/glacier.jpg"><img src="wallpaper/small/glacier.jpg" alt="glacier"></a><br><sub>glacier</sub></td>
+<td width="33%" align="center"><a href="wallpaper/lilac.jpg"><img src="wallpaper/small/lilac.jpg" alt="lilac"></a><br><sub>lilac</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="wallpaper/ember.jpg"><img src="wallpaper/small/ember.jpg" alt="ember"></a><br><sub>ember</sub></td>
+<td width="33%" align="center"><a href="wallpaper/moss.jpg"><img src="wallpaper/small/moss.jpg" alt="moss"></a><br><sub>moss</sub></td>
+<td width="33%" align="center"><a href="wallpaper/banana.jpg"><img src="wallpaper/small/banana.jpg" alt="banana"></a><br><sub>banana</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="wallpaper/bloom.jpg"><img src="wallpaper/small/bloom.jpg" alt="bloom"></a><br><sub>bloom</sub></td>
+<td width="33%" align="center"><a href="wallpaper/fluted.jpg"><img src="wallpaper/small/fluted.jpg" alt="fluted"></a><br><sub>fluted</sub></td>
+<td width="33%" align="center"><a href="wallpaper/halo.jpg"><img src="wallpaper/small/halo.jpg" alt="halo"></a><br><sub>halo</sub></td>
+</tr>
+</table>
+
+or type `wallpapers` in the launcher and press return on the one you want. they aren't part of the app: each one is downloaded from [this folder](wallpaper) when you pick it.
+
+<a href="media/wallpapers.mp4"><img src="media/wallpapers.webp" alt="choosing a wallpaper in the launcher"></a>
+
 ## also included
 
 | | |
@@ -130,6 +167,7 @@ no account and no tracking. these features use the internet:
 | money | the european central bank. your sum isn't sent |
 | ai | whichever ai you picked |
 | updates | github, once a day |
+| wallpapers | github, when you open that page |
 
 downloads, web searches and pages you open also go online, as you'd expect.
 

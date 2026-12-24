@@ -43,6 +43,7 @@ struct LauncherView: View {
             else if prefs.effect > 0 { Effect(kind: prefs.effect, strength: prefs.effectAmount).allowsHitTesting(false).accessibilityHidden(true) }
             Group {
                 if case .hotkey(_, let title) = model.mode { RecordView(title: title, clash: model.clash, m: m) }
+                else if model.mode == .walls { WallGrid(model: model, m: m) }
                 else if model.mode == .emoji { EmojiGrid(model: model, m: m) }
                 else if case .ai = model.mode { ChatView(m: m).frame(width: m.width) }
                 else if model.mode == .loads { VStack(spacing: 8 * m.s) { LoadRiver(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
@@ -169,6 +170,7 @@ struct LauncherView: View {
         case .speed: (.gauge, "internet speed")
         case .loads: (.tray, "downloads")
         case .time: (.timer, "screen time")
+        case .walls: (.image, "wallpapers")
         case .uninstall: (.trash, "uninstall an app")
         case .dictionary: (.text, "dictionary")
         case .extra(let e): (e.glyph, e.name)

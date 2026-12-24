@@ -675,6 +675,13 @@ struct PrivacyPage: View {
                         }
                         .frame(height: 54)
                         Line()
+                        HStack(spacing: 12) {
+                            Tile(glyph: .image, size: 24)
+                            VStack(alignment: .leading, spacing: 2) { Text("wallpapers").font(.system(size: 13, weight: .medium)); Text("from github.com, only when you open that page.").font(.system(size: 12)).foregroundStyle(Theme.dim) }
+                            Spacer()
+                        }
+                        .frame(height: 54)
+                        Line()
                         net(.cloud, "update check", "asks github.com for the latest version, once a day.", \.updates)
                     }
                     .padding(.horizontal, 14)

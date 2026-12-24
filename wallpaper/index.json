@@ -1,0 +1,58 @@
+{
+ "wallpapers": [
+  {
+   "name": "silver",
+   "about": "black and white, the original",
+   "file": "silver.jpg",
+   "bytes": 2252343
+  },
+  {
+   "name": "glacier",
+   "about": "a little cold",
+   "file": "glacier.jpg",
+   "bytes": 2141902
+  },
+  {
+   "name": "lilac",
+   "about": "the colour potassium burns",
+   "file": "lilac.jpg",
+   "bytes": 2204241
+  },
+  {
+   "name": "ember",
+   "about": "a little warm",
+   "file": "ember.jpg",
+   "bytes": 2164577
+  },
+  {
+   "name": "moss",
+   "about": "a little green",
+   "file": "moss.jpg",
+   "bytes": 2166514
+  },
+  {
+   "name": "banana",
+   "about": "has potassium in it",
+   "file": "banana.jpg",
+   "bytes": 2168723
+  },
+  {
+   "name": "bloom",
+   "about": "folds around one point",
+   "file": "bloom.jpg",
+   "bytes": 2193485
+  },
+  {
+   "name": "fluted",
+   "about": "light behind ridged glass",
+   "file": "fluted.jpg",
+   "bytes": 2381246
+  },
+  {
+   "name": "halo",
+   "about": "an eclipse",
+   "file": "halo.jpg",
+   "bytes": 1948198
+  }
+ ]
+}
