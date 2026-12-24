@@ -145,7 +145,7 @@ private struct Welcome: View {
             Rise(0.5) {
                 VStack(spacing: 8) {
                     Text("potassium").font(.system(size: 36, weight: .semibold)).tracking(-1.1)
-                    Text("potasa runs your mac now.").font(.system(size: 14)).foregroundStyle(Theme.dim)
+                    Text("a lightweight launcher, notch and lock screen for your mac.").font(.system(size: 14)).foregroundStyle(Theme.dim)
                 }
             }
             .padding(.top, 16)

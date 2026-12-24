@@ -4,9 +4,7 @@
 
 # potassium
 
-**potasa runs your mac now.**
-
-a launcher, a notch and a lock screen, in one native app.
+potassium is a lightweight, native mac app that gives you a launcher, a live notch, a better lock screen and ai chats in one place.
 
 [install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [store](#store) · [wallpapers](#wallpapers) · [privacy](#privacy)
 
