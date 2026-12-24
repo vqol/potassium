@@ -13,6 +13,16 @@ import Testing
     #expect(steps[0] < most * 0.05 && steps[path.count - 3] < most * 0.05)
 }
 
+/// The notch's own pace: nearly there in a third of a second, and the same whether frames are smooth or dropped.
+@Test func glideIsQuickEvenWhenFramesAreLate() {
+    for frame in [1.0 / 120, 1.0 / 20] {
+        var g = Glide([0])
+        g.to = [100]
+        for _ in 0..<Int((0.35 / frame).rounded()) { g.step(frame, pace: 22) }
+        #expect(g.at[0] > 90 && g.at[0] <= 100)
+    }
+}
+
 @Test func glideTurnsRoundWithoutAJolt() {
     var g = Glide([100])
     g.to = [700]

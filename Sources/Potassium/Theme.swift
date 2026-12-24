@@ -43,10 +43,10 @@ enum Theme {
     static var springy: Bool { !off && Store.shared.prefs.motion == 0 }
     /// How quickly the notch moves. See Glide. It eases slowly whether the rest is springy or quick.
     enum Pace { case open, shut, wing }
-    static func pace(_ p: Pace) -> Double { p == .open ? 12 : p == .shut ? 13 : 16 }
+    static func pace(_ p: Pace) -> Double { p == .open ? 22 : p == .shut ? 25 : 27 }
     /// What's in the closed notch changing places.
-    static var wing: Animation? { off ? nil : .easeInOut(duration: 0.36) }
-    static var page: Animation? { off ? nil : .timingCurve(0.6, 0, 0.2, 1, duration: 0.6) }
+    static var wing: Animation? { off ? nil : .easeInOut(duration: 0.22) }
+    static var page: Animation? { off ? nil : .timingCurve(0.5, 0, 0.2, 1, duration: 0.34) }
     static var step: Animation? { off ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.45) }
     static func rise(_ delay: Double) -> Animation? { off ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.55).delay(delay) }
 }

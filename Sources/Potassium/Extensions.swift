@@ -269,7 +269,7 @@ struct GlancePage: View {
         if let f = Sky.shared.now {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Image(systemName: Forecast.symbol(f.code, day: f.day)).font(.system(size: 22)).frame(width: 30)
+                    Image(systemName: Forecast.symbol(f.code, day: f.day)).symbolRenderingMode(.monochrome).foregroundStyle(.white).font(.system(size: 22)).frame(width: 30)
                     Text("\(f.temp)°").font(.system(size: 26, weight: .semibold))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(Sky.shared.line).font(.system(size: 12, weight: .medium)).minimumScaleFactor(0.8)
@@ -281,7 +281,7 @@ struct GlancePage: View {
                     ForEach(f.next(Date(), 5), id: \.at) { h in
                         VStack(spacing: 4) {
                             Text(h.at.formatted(.dateTime.hour())).foregroundStyle(Theme.faint)
-                            Image(systemName: Forecast.symbol(h.code, day: true)).frame(height: 12)
+                            Image(systemName: Forecast.symbol(h.code, day: true)).symbolRenderingMode(.monochrome).foregroundStyle(.white).frame(height: 12)
                             Text("\(h.temp)°")
                         }
                         .font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)

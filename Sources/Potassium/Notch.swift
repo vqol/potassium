@@ -215,8 +215,8 @@ import SwiftUI
     @objc private func move() {
         let now = CACurrentMediaTime(), dt = now - last
         last = now
-        // a frame that came late is caught up gently, never skipped over
-        glide.step(min(dt, 1 / 45), pace: pace)
+        // late frames are made up for, so a busy mac doesn't slow it down. only a real hang is capped
+        glide.step(min(dt, 1 / 15), pace: pace)
         if glide.resting { arrive() } else { apply() }
         #if DEBUG
         if !tape.isEmpty || recorded != nil {
@@ -302,7 +302,7 @@ import SwiftUI
         opening = w
         model.near = true
         settle()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.11, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06, execute: w)
     }
 
     func show(_ page: NotchModel.Page = .home) {
@@ -329,7 +329,7 @@ import SwiftUI
             self.hide()
         }
         shutting = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
     }
 
     func hide() {
@@ -687,7 +687,7 @@ private extension AnyTransition {
     @MainActor static var soft: AnyTransition {
         if Motion.off { return .identity }
         let away = AnyTransition.modifier(active: Haze(blur: 6, scale: 0.95, x: 0, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1))
-        return .asymmetric(insertion: away.animation(.easeOut(duration: 0.36)), removal: away.animation(.easeOut(duration: 0.18)))
+        return .asymmetric(insertion: away.animation(.easeOut(duration: 0.2)), removal: away.animation(.easeOut(duration: 0.1)))
     }
     @MainActor static func turn(forward: Bool) -> AnyTransition {
         if Motion.off { return .identity }
