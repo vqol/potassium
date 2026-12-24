@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import PotassiumCore
 import SwiftUI
 
 @MainActor @Observable final class NotchModel {
@@ -20,6 +21,8 @@ import SwiftUI
     var words = false
     var notch = CGSize(width: 190, height: 32)
     var hasNotch = false
+    /// The lyric beside the closed notch, as big as the menu bar icons let it be.
+    var lyric = LyricFit(free: 262)
     /// How far the black shape reaches left and right of the notch's middle, and down.
     var left = 95.0
     var right = 95.0
@@ -50,6 +53,7 @@ import SwiftUI
     private var shutting: DispatchWorkItem?
     private var fitting: DispatchWorkItem?
     private var isShutting = false
+    private var measuring: Timer?
     var isUp: Bool { panel?.isVisible == true }
 
     func sync() {
@@ -83,6 +87,7 @@ import SwiftUI
 
     private func tearDown() {
         [opening, shutting, fitting].forEach { $0?.cancel() }
+        measure(false)
         watcher.map(NotificationCenter.default.removeObserver)
         panel?.orderOut(nil)
         panel?.contentView = nil
@@ -128,6 +133,12 @@ import SwiftUI
         }
         if Loads.shared.offer != nil { live = .offer }
         if Asks.shared.up != nil { live = .ask }
+        if live == .lyrics {
+            let fit = LyricFit(free: free())
+            if fit != model.lyric { withAnimation(Motion.wing) { model.lyric = fit } }
+            if fit == nil { live = .music }
+        }
+        measure(live == .lyrics || (live == .music && model.lyric == nil))
         if live != model.live { withAnimation(Motion.wing) { model.live = live } }
         let half = model.notch.width / 2, flare = model.flare
         var l = half + flare, r = half + flare, h = model.notch.height
@@ -141,7 +152,7 @@ import SwiftUI
             case .charging: (84, 74)
             case .timer: (38, 62)
             case .music: (38, 42)
-            case .lyrics: (72, 262)
+            case .lyrics: (72, model.lyric?.wing ?? 42)
             case .level: (28, 28)
             case .notice: (60, 60)
             case .device: (120, 66)
@@ -171,6 +182,35 @@ import SwiftUI
         let w = DispatchWorkItem { [weak self] in self?.frame(l, r, h) }
         fitting = w
         if Motion.off { w.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w) }
+    }
+
+    /// From the notch to the first menu bar icon. Where the icons are needs no permission, only what's in them does.
+    private func free() -> Double {
+        #if DEBUG
+        if let pretendRoom { return pretendRoom }
+        #endif
+        guard let s = screen, let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return 262 }
+        let edge = s.frame.midX + model.notch.width / 2, top = (NSScreen.screens.first?.frame.maxY ?? 0) - s.frame.maxY
+        let icons = list.compactMap { w -> Double? in
+            guard w[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.statusWindow)), let b = w[kCGWindowBounds as String] as? [String: Double],
+                  let x = b["X"], let y = b["Y"], let wide = b["Width"], let tall = b["Height"], abs(y - top) < 8, tall < 60, x + wide > edge, x < s.frame.maxX else { return nil }
+            return x
+        }
+        // the curve at the edge, and a little air
+        return (icons.min() ?? s.frame.maxX) - edge - 10 - 4
+    }
+    #if DEBUG
+    var pretendRoom: Double?
+    #endif
+
+    /// Icons come and go without telling anyone, so look now and then, but only while there's a lyric to fit.
+    private func measure(_ on: Bool) {
+        if !on { measuring?.invalidate(); measuring = nil } else if measuring == nil {
+            let t = Timer(timeInterval: 3, repeats: true) { _ in MainActor.assumeIsolated { if !Notch.shared.model.open { Notch.shared.settle() } } }
+            t.tolerance = 1
+            RunLoop.main.add(t, forMode: .common)
+            measuring = t
+        }
     }
 
     private func frame(_ l: Double, _ r: Double, _ h: Double) {
@@ -466,7 +506,8 @@ private struct LiveRow: View {
                 .frame(minWidth: model.live == .device ? 104 : nil, maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
             // the lyric needs more room on its side than the art does on its own
             if model.live != .lyrics { Color.clear.frame(width: model.live == .device ? model.notch.width : model.notch.width - 40) }
-            right.frame(maxWidth: model.live == .lyrics ? 240 : .infinity, alignment: model.live == .lyrics ? .leading : .trailing).padding(.trailing, 12)
+            if model.live == .lyrics { right.frame(width: model.lyric?.width ?? 20, alignment: .leading).padding(.trailing, 12) }
+            else { right.frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12) }
         }
         .font(.system(size: 12, weight: .semibold)).frame(height: model.notch.height)
     }
@@ -498,7 +539,7 @@ private struct LiveRow: View {
             }
         case .music: Bars(on: song.playing, count: 5).frame(width: 24, height: 15)
         case .lyrics:
-            WordLine(limit: 22, size: 15)
+            WordLine(limit: model.lyric?.limit ?? 8, size: model.lyric?.size ?? 12.5)
         case .device:
             if case .device(_, let v?) = Pops.shared.now {
                 HStack(spacing: 6) {
@@ -590,7 +631,7 @@ private struct HomePage: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            Cover(size: 122, space: space).shadow(color: .white.opacity(song.playing ? 0.12 : 0), radius: 16)
+            Button { Feedback.tap(); Notch.shared.hide() } label: { Cover(size: 122, space: space) }.buttonStyle(Press()).accessibilityLabel("make the notch small").shadow(color: .white.opacity(song.playing ? 0.12 : 0), radius: 16)
             player.padding(.leading, 20).padding(.trailing, 26)
             if model.words { Words(limit: 38, size: 20, around: 1).frame(width: 348, height: 132) }
             else if Store.shared.prefs.notchCalendar { Week().frame(width: 196) }

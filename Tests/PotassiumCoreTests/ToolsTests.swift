@@ -112,3 +112,33 @@ import Testing
     #expect(l[0].resets.map { ClaudeLimit.left($0, now) } == "1h 38m" && l[1].resets.map { ClaudeLimit.left($0, now) } == "1d 17h" && l[2].resets == nil)
     #expect(ClaudeLimit.read("nothing here").isEmpty)
 }
+
+@Test func picksASky() {
+    #expect(SkyLook(code: 0, day: true).cover == 0 && !SkyLook(code: 0, day: false).day)
+    for c in 0...99 {
+        let l = SkyLook(code: c, day: true), w = Forecast.words(c)
+        #expect((l.rain > 0) == ["rain", "storms"].contains(w) && (l.snow > 0) == (w == "snow") && (l.fog > 0) == (w == "fog") && l.storm == (w == "storms"))
+    }
+    #expect(SkyLook(code: 80, day: true).cover < SkyLook(code: 61, day: true).cover)
+}
+
+@Test func arrangesTheLauncher() {
+    let l = HomeLayout(["claude", "weather", "claude", "a+b+c", ""])
+    #expect(l.rows == [["claude"], ["weather"], ["a", "b"], ["c"]] && HomeLayout(l.saved) == l)
+    let two = HomeLayout(["claude", "weather"])
+    #expect(two.dropping("weather", x: 0.9, y: 0.5).rows == [["claude", "weather"]])
+    #expect(two.dropping("weather", x: 0.1, y: 0.5).rows == [["weather", "claude"]])
+    #expect(two.dropping("weather", x: 0.1, y: 0.1).rows == [["weather"], ["claude"]])
+    #expect(two.dropping("weather", x: 0.1, y: -3).rows == [["weather"], ["claude"]] && two.dropping("claude", x: 0.1, y: 40).rows == [["weather"], ["claude"]])
+    let full = HomeLayout(["claude+weather", "next"])
+    #expect(full.dropping("next", x: 0.5, y: 0.6).rows == [["claude", "weather"], ["next"]])     // no room for a third
+    #expect(full.dropping("claude", x: 0.9, y: 1.5).rows == [["weather"], ["next", "claude"]])
+    #expect(HomeLayout(["claude"]).dropping("claude", x: 0.5, y: 0.5).rows == [["claude"]])
+    #expect(full.keeping { $0 != "claude" }.rows == [["weather"], ["next"]])
+}
+
+@Test func fitsLyricsBesideTheNotch() {
+    #expect(LyricFit(free: 60) == nil && LyricFit(free: -40) == nil && LyricFit(free: 900)?.wing == 320)
+    let all = stride(from: 92.0, through: 400, by: 4).compactMap { LyricFit(free: $0) }
+    #expect(all.allSatisfy { $0.wing <= 320 && $0.limit >= 8 } && zip(all, all.dropFirst()).allSatisfy { $0.wing <= $1.wing && $0.size <= $1.size })
+}

@@ -83,10 +83,10 @@ enum Ext: String, CaseIterable {
     }
 
     #if DEBUG
-    func pretend() {
+    func pretend(_ code: Int = 3, _ day: Int = 1) {
         let t = (Date().timeIntervalSince1970 / 3600).rounded(.down) * 3600
         let hours = (1...12).map { t + Double($0) * 3600 }
-        let j: [String: Any] = ["current": ["temperature_2m": 4, "weather_code": 3, "is_day": 1], "hourly": ["time": hours, "temperature_2m": [4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 1, 0], "precipitation_probability": [10, 20, 70, 80, 60, 20, 0, 0, 0, 0, 0, 0], "weather_code": [3, 3, 61, 61, 61, 3, 2, 1, 0, 0, 0, 0]],
+        let j: [String: Any] = ["current": ["temperature_2m": 4, "weather_code": code, "is_day": day], "hourly": ["time": hours, "temperature_2m": [4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 1, 0], "precipitation_probability": [10, 20, 70, 80, 60, 20, 0, 0, 0, 0, 0, 0], "weather_code": [3, 3, 61, 61, 61, 3, 2, 1, 0, 0, 0, 0]],
                                 "daily": ["temperature_2m_max": [6], "temperature_2m_min": [-1], "sunset": [t + 7200]]]
         now = (try? JSONSerialization.data(withJSONObject: j)).flatMap(Forecast.init)
         at = Date()

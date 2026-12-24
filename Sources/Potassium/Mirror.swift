@@ -15,7 +15,10 @@ import SwiftUI
     private(set) var flash = 0
     private(set) var last: URL?
     private(set) var thumb: NSImage?
-    @ObservationIgnored let session = AVCaptureSession()
+    // Stopping the camera needs a moment of the main thread, so if the main thread is waiting for the camera, both wait for ever.
+    // So: once it exists, the session and everything joined to it is only touched on `queue`. The preview is made once and kept.
+    @ObservationIgnored private let session = AVCaptureSession()
+    @ObservationIgnored private(set) lazy var film: AVCaptureVideoPreviewLayer = { let l = AVCaptureVideoPreviewLayer(session: session); l.videoGravity = .resizeAspectFill; return l }()
     @ObservationIgnored private let photo = AVCapturePhotoOutput()
     @ObservationIgnored private let movie = AVCaptureMovieFileOutput()
     @ObservationIgnored private let queue = DispatchQueue(label: "potassium.mirror")
@@ -101,7 +104,7 @@ import SwiftUI
         current = cam.uniqueID
         if state != .on { state = .starting }
         let sound = p.mirrorVideo && p.mirrorSound && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized, flip = p.mirrorFlip
-        let s = session, photo = photo, movie = movie
+        let s = session, photo = photo, movie = movie, film = film
         queue.async {
             s.beginConfiguration()
             s.inputs.forEach(s.removeInput)
@@ -111,6 +114,7 @@ import SwiftUI
                 if !s.outputs.contains(o), s.canAddOutput(o) { s.addOutput(o) }
                 if let c = o.connection(with: .video), c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = flip }
             }
+            if let c = film.connection, c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = flip }
             s.commitConfiguration()
             if !s.isRunning { s.startRunning() }
             let ok = s.isRunning && !s.inputs.isEmpty
@@ -120,10 +124,11 @@ import SwiftUI
 
     private func stop() { let s = session; queue.async { if s.isRunning { s.stopRunning() }; s.inputs.forEach(s.removeInput) } }
     private func shut() {
-        if since != nil { closing = true; movie.stopRecording() } else { stop() }
+        if since != nil { closing = true; finish() } else { stop() }
         state = .off
     }
-    func quit() { if since != nil { movie.stopRecording() }; stop() }
+    func quit() { if since != nil { finish() }; stop() }
+    private func finish() { let m = movie; queue.async { if m.isRecording { m.stopRecording() } } }
 
     func change(_ edit: (inout Prefs) -> Void) { Store.shared.change(edit); Feedback.tap(); if state == .on || state == .starting { use() } }
 
@@ -151,12 +156,23 @@ import SwiftUI
     func shoot() {
         guard state == .on else { return Feedback.no() }
         if !Store.shared.prefs.mirrorVideo {
-            guard photo.connection(with: .video) != nil else { return Feedback.no() }
             flash += 1
             Feedback.done()
-            photo.capturePhoto(with: AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg]), delegate: self)
-        } else if since != nil { movie.stopRecording() }
-        else if let u = place("mov"), movie.connection(with: .video) != nil { since = Date(); Feedback.done(); movie.startRecording(to: u, recordingDelegate: self) }
+            let o = photo
+            queue.async {
+                guard let c = o.connection(with: .video), c.isActive else { return DispatchQueue.main.async { MainActor.assumeIsolated { HUD.show("couldn’t take that photo", bad: true) } } }
+                o.capturePhoto(with: AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg]), delegate: self)
+            }
+        } else if since != nil { finish() }
+        else if let u = place("mov") {
+            since = Date()
+            Feedback.done()
+            let o = movie
+            queue.async {
+                guard let c = o.connection(with: .video), c.isActive, !o.isRecording else { return DispatchQueue.main.async { MainActor.assumeIsolated { Mirror.shared.since = nil; HUD.show("couldn’t start recording", bad: true) } } }
+                o.startRecording(to: u, recordingDelegate: self)
+            }
+        }
     }
 
     private func saved(_ u: URL, _ i: NSImage?) { withAnimation(Motion.snap) { last = u; thumb = i }; Pops.say("saved to \(folder.lastPathComponent)") }
@@ -195,16 +211,15 @@ extension Mirror: AVCapturePhotoCaptureDelegate, AVCaptureFileOutputRecordingDel
     }
 }
 
+/// Only borrows the preview. It never lets go of the camera itself.
 private struct Lens: NSViewRepresentable {
-    let session: AVCaptureSession, flip: Bool
     final class V: NSView {
-        let film = AVCaptureVideoPreviewLayer()
-        override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true; film.videoGravity = .resizeAspectFill; layer?.addSublayer(film) }
+        override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true; layer?.addSublayer(Mirror.shared.film) }
         required init?(coder: NSCoder) { nil }
-        override func layout() { super.layout(); CATransaction.begin(); CATransaction.setDisableActions(true); film.frame = bounds; CATransaction.commit() }
+        override func layout() { super.layout(); CATransaction.begin(); CATransaction.setDisableActions(true); Mirror.shared.film.frame = bounds; CATransaction.commit() }
     }
-    func makeNSView(context: Context) -> V { let v = V(); v.film.session = session; return v }
-    func updateNSView(_ v: V, context: Context) { if let c = v.film.connection, c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = flip } }
+    func makeNSView(context: Context) -> V { V() }
+    func updateNSView(_ v: V, context: Context) {}
 }
 
 struct MirrorView: View {
@@ -226,7 +241,7 @@ struct MirrorView: View {
         ZStack {
             Color.black
             switch mirror.state {
-            case .on: Lens(session: mirror.session, flip: p.mirrorFlip).transition(.opacity)
+            case .on: Lens().transition(.opacity)
             case .fake: LinearGradient(colors: [Color(hex: 0x33475B), Color(hex: 0x6B5B73)], startPoint: .top, endPoint: .bottom)
             case .starting, .off: ProgressView().controlSize(.small)
             case .none: Text("no camera found").font(.system(size: 13)).foregroundStyle(Theme.dim)

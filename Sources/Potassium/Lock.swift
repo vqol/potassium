@@ -12,7 +12,7 @@ import SwiftUI
     private var tokens: [NSObjectProtocol] = []
     private var windows: [NSWindow] = []
     private var space: Int32?
-    private let stage = LockStage()
+    let stage = LockStage()
     private var startedMusic = false
     private var tick: Timer?
     fileprivate static let room = 40.0
@@ -162,7 +162,7 @@ import SwiftUI
 }
 
 /// Glass goes flat in a window that isn't active, and nothing is active on the lock screen, so this one says it is.
-private final class Pane: NSPanel {
+final class Pane: NSPanel {
     override var canBecomeKey: Bool { false }
     @objc(_hasActiveAppearance) dynamic func hasActiveAppearance() -> Bool { true }
     @objc(_hasKeyAppearance) dynamic func hasKeyAppearance() -> Bool { true }

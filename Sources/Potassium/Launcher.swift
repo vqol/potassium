@@ -7,7 +7,7 @@ final class Launcher {
     static let shared = Launcher()
 
     enum Mode: Equatable {
-        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), dictionary(String), extra(Extra), ai(String), pick(Picks.Kind), web(URL), terminal
+        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), dictionary(String), extra(Extra), arrange, ai(String), pick(Picks.Kind), web(URL), terminal
         case recents(AppEntry), argument(String)
         case alias(String, String), hotkey(String, String), keyword(String)
     }
@@ -240,6 +240,9 @@ final class Launcher {
         case .time: sections = timeSections()
         case .uninstall(let a): sections = uninstallSections(a)
         case .dictionary: Meaning.shared.look(trimmed); sections = meaningSections()
+        case .arrange: sections = sect("", [Item(id: "arranged", title: "arrange", picture: .glyph(.widgets), actions: {
+            [Action(id: "done", title: "done", glyph: .tick, key: .enter) { .go(.root) }]
+        })])
         case .extra(let e): sections = sect("", [Item(id: "extra", title: e.name, picture: .glyph(e.glyph), actions: {
             let home = e.shows(.home)
             return [Action(id: "set", title: "choose where it shows", glyph: .gear, key: .enter) { .after { SettingsWindow.open(.extensions) } },
@@ -284,6 +287,7 @@ final class Launcher {
         case .time: return "search your apps…"
         case .dictionary: return "type a word…"
         case .extra(let e): return e.name
+        case .arrange: return "drag to arrange"
         case .uninstall(let a): return a == nil ? "which app should go?" : "search its files…"
         case .chats: return "search your chats, or ask something new…"
         case .ai: return !Asker.shared.pictures.isEmpty ? "ask about it, or just press ↩" : Asker.shared.busy ? "say something else, it goes next…" : "message \(Asker.shared.provider.name)…"
@@ -314,12 +318,14 @@ final class Launcher {
                     + [Action(id: "open", title: "open link", glyph: .open, key: .enter) { NSWorkspace.outside?.open(u); return .close }, Self.peekAction(u)]
             })])
         }
-        out += sect("", Extra.allCases.filter { $0.shows(.home) }.map { e in
+        let mine = Extra.home.all.compactMap(Extra.init)
+        if !mine.isEmpty { out.append(Sect(id: "extras", title: "", items: mine.map { e in
             Item(id: "extra:" + e.rawValue, title: e.name, picture: .glyph(e.glyph), extra: e, actions: {
                 [Action(id: "open", title: "open", glyph: .open, key: .enter) { .go(.extra(e)) },
+                 Action(id: "arrange", title: "arrange", glyph: .widgets, key: .char("m", .command)) { .go(.arrange) },
                  Action(id: "off", title: "take off the launcher", glyph: .close, key: .char("x", .control)) { e.show(.home, false); return .reload }]
             })
-        })
+        })) }
         if prefs.favouritesOn { out += sect("favourites", prefs.favourites.compactMap(item(id:))) }
         let skip = Set(prefs.favouritesOn ? prefs.favourites : [])
         var shown = skip

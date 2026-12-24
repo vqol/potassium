@@ -54,12 +54,18 @@ import SwiftUI
             case "aipic": Task { await Snap.take(URL(filePath: v)) }
             case "wait": NowPlaying.shared.pretendWaiting()
             case "paused": NowPlaying.shared.pretend(paused: v == "1")
-            case "sky": Sky.shared.pretend()
+            case "skyat": SkyView.stillAt = Float(v) ?? 23.4
+            case "sky": let n = v.split(separator: ",").compactMap { Int($0) }; n.count == 2 ? Sky.shared.pretend(n[0], n[1]) : Sky.shared.pretend()
             case "lock": if v == "1" { Lock.shared.show() } else if v == "words" { Lock.shared.toggleWords() } else if v == "art" { Lock.shared.toggleArt() } else if v.hasPrefix("note") { Lock.shared.note(Int(v.dropFirst(4)) ?? 1) } else { Lock.shared.hide() }
             case "ndrag": drag(v.split(separator: ",").compactMap { Double($0) }, NSApp.windows.first { $0.contentView is NotchHost })
             case "bright": if let n = Double(v) { _ = Brightness.set(Float(n)) }
             case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
             case "nclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.level.rawValue == Int(CGWindowLevelForKey(.mainMenuWindow)) + 3 }) }
+            case "lclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is Pane && $0.isVisible && $0.frame.height > 200 }) }
+            case "big": try? "\(Lock.shared.stage.big) \(Int(Lock.shared.stage.size.width)) \(Int(Lock.shared.stage.size.height))".write(toFile: v, atomically: true, encoding: .utf8)
+            case "room": Notch.shared.pretendRoom = Double(v); Notch.shared.settle()
+            case "arrange": LauncherWindow.shared.show(.arrange)
+            case "home": try? "\(Store.shared.prefs.extHome) notch \(Notch.shared.model.open) wing \(Notch.shared.model.lyric?.wing ?? 0) live \(Notch.shared.model.live) launcher \(LauncherWindow.shared.isOpen) \(Launcher.shared.mode)".write(toFile: v, atomically: true, encoding: .utf8)
             case "plug": Power.shared.flash()
             case "timer": Timers.shared.add(Double(v) ?? 60, "tea")
             case "shelf": Shelf.shared.add([URL(filePath: v)])
@@ -93,7 +99,7 @@ import SwiftUI
         }
         // from another thread, as a held slider keeps the main one busy
         for i in 0...21 {
-            DispatchQueue.global().asyncAfter(deadline: .now() + 0.016 * Double(i)) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.5 + 0.016 * Double(i)) {
                 RunLoop.main.perform(inModes: [.common, .eventTracking]) {
                     MainActor.assumeIsolated {
                         let t = Double(min(i, 20)) / 20
@@ -123,7 +129,7 @@ import SwiftUI
         for f in Loads.shared.files { out += "load \(f.name) \(f.state) \(f.got)/\(f.total) \(f.why) \(f.path)\n" }
         out += "loads speed \(Int(Loads.shared.speed)) ticks \(Loads.shared.ticks.count) offer \(Loads.shared.offer?.name ?? "-")\n"
         out += "mic muted \(Mic.shared.muted) \(Mic.shared.name)\n"
-        out += "locks \(Extra.allCases.filter { $0.shows(.lock) }.map(\.rawValue)) ext \(Store.shared.prefs.extensions) limits \(ClaudeUsage.shared.limits.map { "\($0.name) \($0.used)" })\n"
+        out += "sky \(SkyView.cost) ms locks \(Extra.allCases.filter { $0.shows(.lock) }.map(\.rawValue)) ext \(Store.shared.prefs.extensions) limits \(ClaudeUsage.shared.limits.map { "\($0.name) \($0.used)" })\n"
         let sp = SpeedTest.shared
         out += "speed \(sp.stage) \(sp.downs.count) \(sp.ups.count) \(sp.short) \(sp.delay ?? 0) \(sp.busyDelay ?? 0)\n"
         if let t = Asker.shared.turns.last { out += "long \(t.answer.count) \(t.state)\n" }

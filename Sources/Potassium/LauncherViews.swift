@@ -39,13 +39,22 @@ struct LauncherView: View {
         let m = Metrics(prefs)
         ZStack(alignment: .topLeading) {
             Backdrop(clear: prefs.clear, grain: prefs.grain)
-            if prefs.effect > 0 { Effect(kind: prefs.effect, strength: prefs.effectAmount).allowsHitTesting(false).accessibilityHidden(true) }
+            if case .extra(.weather) = model.mode, let f = Sky.shared.now { SkyBehind(look: SkyLook(code: f.code, day: f.day), m: m) }
+            else if prefs.effect > 0 { Effect(kind: prefs.effect, strength: prefs.effectAmount).allowsHitTesting(false).accessibilityHidden(true) }
             Group {
                 if case .hotkey(_, let title) = model.mode { RecordView(title: title, clash: model.clash, m: m) }
                 else if model.mode == .emoji { EmojiGrid(model: model, m: m) }
                 else if case .ai = model.mode { ChatView(m: m).frame(width: m.width) }
                 else if model.mode == .loads { VStack(spacing: 8 * m.s) { LoadRiver(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
                 else if case .dictionary = model.mode { MeaningView(model: model, m: m).frame(width: m.width) }
+                else if model.mode == .arrange {
+                    VStack(alignment: .leading, spacing: 14 * m.s) {
+                        Arranger(width: m.width - 32 * m.s, s: m.s)
+                        Text("drop one on another to share a line, or between two for a line of its own.").font(.system(size: 12 * m.s, weight: .medium)).foregroundStyle(Theme.dim)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16 * m.s).padding(.top, 4 * m.s).frame(width: m.width, alignment: .leading)
+                }
                 else if case .extra(let e) = model.mode { ExtraPanel(extra: e, m: m).frame(width: m.width) }
                 else if model.mode == .time { VStack(spacing: 6 * m.s) { TimeChart(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
                 else if model.mode == .speed { SpeedView(m: m).padding(.horizontal, 16 * m.s).frame(width: m.width) }
@@ -163,6 +172,7 @@ struct LauncherView: View {
         case .uninstall: (.trash, "uninstall an app")
         case .dictionary: (.text, "dictionary")
         case .extra(let e): (e.glyph, e.name)
+        case .arrange: (.widgets, "arrange")
         case .ai: (.spark, "ask ai")
         case .chats: (.history, "ai chats")
         case .web: (.globe, MiniWeb.shared.title.isEmpty ? "mini browser" : String(MiniWeb.shared.title.prefix(34)))
@@ -300,11 +310,10 @@ private struct ListView: View {
                     let starts = offsets
                     ForEach(Array(model.sections.enumerated()), id: \.element.id) { n, s in
                         if !s.title.isEmpty { SectionLabel(text: s.title, first: n == 0, m: m) }
-                        ForEach(Array(s.items.enumerated()), id: \.element.id) { i, item in
+                        if s.id == "extras" { extras(s, starts[n]) } else { ForEach(Array(s.items.enumerated()), id: \.element.id) { i, item in
                             let at = starts[n] + i
                             Group {
                                 if let id = item.load { LoadRow(id: id, on: at == model.selected, m: m).padding(.horizontal, 6 * m.s) }
-                                else if let e = item.extra { ExtraCard(extra: e, on: at == model.selected, m: m) }
                                 else if let c = item.calc { CalcRow(answer: c, on: at == model.selected, m: m) }
                                 else { Row(item: item, on: at == model.selected, slim: model.isSplit, m: m) }
                             }
@@ -312,7 +321,7 @@ private struct ListView: View {
                             .onTapGesture { model.click(at) }
                             .onContinuousHover { if case .active = $0, model.mouseMoved() { model.select(at) } }
                             .id(item.id)
-                        }
+                        } }
                     }
                     if model.sections.isEmpty, model.loading {
                         VStack(alignment: .leading, spacing: 0) {
@@ -329,6 +338,26 @@ private struct ListView: View {
             .onChange(of: model.selected) { _, _ in reveal(proxy) }
         }
         .frame(width: width)
+    }
+
+    /// One to a line, or two halves.
+    private func extras(_ s: Sect, _ start: Int) -> some View {
+        VStack(spacing: 7 * m.s) {
+            ForEach(Extra.home.rows, id: \.self) { r in
+                HStack(spacing: 7 * m.s) {
+                    ForEach(r, id: \.self) { id in
+                        if let i = s.items.firstIndex(where: { $0.extra?.rawValue == id }), let e = s.items[i].extra {
+                            ExtraCard(extra: e, on: start + i == model.selected, m: m)
+                                .onTapGesture { model.click(start + i) }
+                                .onContinuousHover { if case .active = $0, model.mouseMoved() { model.select(start + i) } }
+                                .id(s.items[i].id)
+                        }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 8 * m.s).padding(.bottom, 6 * m.s)
     }
 
     /// Keeps the selected row clear of the bottom bar.

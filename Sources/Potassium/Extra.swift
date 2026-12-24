@@ -31,14 +31,17 @@ import SwiftUI
     func shows(_ at: Place) -> Bool {
         let p = Store.shared.prefs
         guard added, places.contains(at) else { return false }
-        return switch at { case .home: p.extHome.contains(rawValue); case .notch: !p.extNotchOff.contains(rawValue); case .lock: p.lockScreen && p.lockWidgets && p.widgets.contains(rawValue) }
+        return switch at { case .home: HomeLayout(p.extHome).all.contains(rawValue); case .notch: !p.extNotchOff.contains(rawValue); case .lock: p.lockScreen && p.lockWidgets && p.widgets.contains(rawValue) }
     }
+
+    /// The lines on the launcher's first page.
+    static var home: HomeLayout { HomeLayout(Store.shared.prefs.extHome).keeping { Extra(rawValue: $0)?.shows(.home) == true } }
 
     func show(_ at: Place, _ v: Bool) {
         if v, !added { add(true) }
         Store.shared.change { p in
             switch at {
-            case .home: p.extHome.removeAll { $0 == rawValue }; if v { p.extHome.append(rawValue) }
+            case .home: var l = HomeLayout(p.extHome); if v { l.add(rawValue) } else { l.remove(rawValue) }; p.extHome = l.saved
             case .notch: p.extNotchOff.removeAll { $0 == rawValue }; if !v { p.extNotchOff.append(rawValue) }
             case .lock:
                 // the others were hidden, so they don't all come back with this one
@@ -107,7 +110,7 @@ struct ExtraCard: View {
             }
         }
         .font(.system(size: 13 * m.s, weight: .medium)).padding(.horizontal, 12 * m.s).padding(.vertical, 11 * m.s)
-        .background(Theme.over(on ? 0.11 : 0.045), in: .rect(cornerRadius: 12 * m.s, style: .continuous)).padding(.bottom, 6 * m.s).contentShape(.rect)
+        .frame(maxHeight: .infinity, alignment: .top).background(Theme.over(on ? 0.11 : 0.045), in: .rect(cornerRadius: 12 * m.s, style: .continuous)).contentShape(.rect)
         .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -178,13 +181,18 @@ struct ExtraPanel: View {
 
     @ViewBuilder private var weather: some View {
         if let f = Sky.shared.now {
-            box { HStack(spacing: 16 * m.s) {
-                Image(systemName: Forecast.symbol(f.code, day: f.day)).font(.system(size: 36 * m.s)).frame(width: 52 * m.s)
-                Text("\(f.temp)°").font(.system(size: 44 * m.s, weight: .semibold))
-                VStack(alignment: .leading, spacing: 3) { Text(Sky.shared.line).font(.system(size: 14 * m.s, weight: .medium)); if let h = f.high, let l = f.low { Text("\(l)° to \(h)°").font(.system(size: 12.5 * m.s)).foregroundStyle(Theme.dim) } }
-                Spacer()
-                Text(Store.shared.prefs.city.lowercased()).font(.system(size: 13 * m.s, weight: .medium)).foregroundStyle(Theme.dim)
-            } }
+            // straight on the sky, no box
+            VStack(alignment: .leading, spacing: 2 * m.s) {
+                Text(Store.shared.prefs.city.lowercased()).font(.system(size: 13 * m.s, weight: .semibold)).opacity(0.85)
+                Text("\(f.temp)°").font(.system(size: 72 * m.s, weight: .medium)).tracking(-2)
+                HStack(spacing: 8 * m.s) {
+                    Text(Sky.shared.line)
+                    if let h = f.high, let l = f.low { Text("\(l)° to \(h)°").opacity(0.7) }
+                }
+                .font(.system(size: 14 * m.s, weight: .semibold))
+            }
+            .shadow(color: .black.opacity(0.45), radius: 7, y: 1).padding(.leading, 10 * m.s)
+            .frame(maxWidth: .infinity, alignment: .leading).frame(height: 182 * m.s, alignment: .center)
             box { HStack(spacing: 0) {
                 ForEach(f.next(Date(), 10), id: \.at) { h in
                     VStack(spacing: 8 * m.s) {
@@ -200,6 +208,115 @@ struct ExtraPanel: View {
     }
 }
 
+// MARK: arranging
+
+/// The launcher's lines, small, to drag around. The rest make room while you're still holding one.
+struct Arranger: View {
+    let width: Double, s: Double
+    @State private var held: String?
+    @State private var at = CGPoint.zero
+    @State private var grip = CGSize.zero
+    @State private var plan: HomeLayout?
+    private var line: Double { 58 * s }
+    private var gap: Double { 8 * s }
+
+    var body: some View {
+        let l = plan ?? Extra.home
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(l.all.sorted(), id: \.self) { id in
+                if let e = Extra(rawValue: id) {
+                    let f = place(id, l), mine = held == id
+                    if mine { RoundedRectangle(cornerRadius: 12 * s, style: .continuous).strokeBorder(Theme.over(0.28), style: .init(lineWidth: 1.2, dash: [5, 4])).frame(width: f.width, height: f.height).offset(x: f.minX, y: f.minY) }
+                    tile(e, mine).frame(width: f.width, height: f.height)
+                        .scaleEffect(mine && !Motion.off ? 1.03 : 1).shadow(color: .black.opacity(mine ? 0.4 : 0), radius: 14, y: 6)
+                        .offset(x: mine ? at.x - grip.width * f.width : f.minX, y: mine ? at.y - grip.height * f.height : f.minY).zIndex(mine ? 1 : 0)
+                        .accessibilityElement(children: .ignore).accessibilityLabel(e.name)
+                        .accessibilityAction(named: "move up") { nudge(id, -1) }.accessibilityAction(named: "move down") { nudge(id, 1) }
+                }
+            }
+        }
+        .frame(width: width, height: Double(l.rows.count) * (line + gap) - gap, alignment: .topLeading).overlay(Grab(moved: moved, dropped: dropped))
+    }
+
+    private func place(_ id: String, _ l: HomeLayout) -> CGRect {
+        guard let r = l.rows.firstIndex(where: { $0.contains(id) }), let c = l.rows[r].firstIndex(of: id) else { return .zero }
+        let w = l.rows[r].count == 2 ? (width - gap) / 2 : width
+        return CGRect(x: Double(c) * (w + gap), y: Double(r) * (line + gap), width: w, height: line)
+    }
+
+    private func tile(_ e: Extra, _ mine: Bool) -> some View {
+        HStack(spacing: 11 * s) {
+            Tile(glyph: e.glyph, size: 28 * s)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.name).font(.system(size: 13 * s, weight: .semibold))
+                if let f = e.lines.first { Text([f.name, f.value].filter { !$0.isEmpty }.joined(separator: "  ·  ")).font(.system(size: 11.5 * s)).foregroundStyle(Theme.dim) }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            VStack(spacing: 3 * s) { ForEach(0..<3, id: \.self) { _ in HStack(spacing: 3 * s) { Circle().frame(width: 2.5 * s, height: 2.5 * s); Circle().frame(width: 2.5 * s, height: 2.5 * s) } } }.foregroundStyle(Theme.faint)
+        }
+        .padding(.horizontal, 13 * s).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.over(mine ? 0.10 : 0.06), in: .rect(cornerRadius: 12 * s, style: .continuous))
+        .background { if mine { RoundedRectangle(cornerRadius: 12 * s, style: .continuous).fill(Theme.window) } }
+        .overlay(RoundedRectangle(cornerRadius: 12 * s, style: .continuous).strokeBorder(Theme.over(0.08))).contentShape(.rect)
+    }
+
+    private func moved(_ start: CGPoint, _ now: CGPoint) {
+        guard let id = held ?? Extra.home.all.first(where: { place($0, Extra.home).contains(start) }) else { return }
+        if held == nil {
+            guard hypot(now.x - start.x, now.y - start.y) > 3 else { return }
+            let f = place(id, Extra.home)
+            grip = CGSize(width: (start.x - f.minX) / max(f.width, 1), height: (start.y - f.minY) / max(f.height, 1))
+            at = now
+            withAnimation(Motion.snap) { held = id }
+            Feedback.tap()
+        }
+        at = now
+        let next = Extra.home.dropping(id, x: now.x / width, y: now.y / (line + gap))
+        if next != plan ?? Extra.home { Feedback.tick(); withAnimation(Motion.snap) { plan = next } }
+    }
+
+    private func dropped() {
+        guard held != nil else { return }
+        withAnimation(Motion.snap) { keep(plan); held = nil; plan = nil }
+        Feedback.tap()
+    }
+
+    private func keep(_ l: HomeLayout?) {
+        guard let l else { return }
+        // ones that are off for now go on the end, so they aren't forgotten
+        Store.shared.change { p in let off = HomeLayout(p.extHome).keeping { !l.all.contains($0) }; p.extHome = l.saved + off.saved }
+        Launcher.shared.rebuild()
+    }
+
+    private func nudge(_ id: String, _ by: Int) {
+        let l = Extra.home
+        guard let r = l.rows.firstIndex(where: { $0.contains(id) }) else { return }
+        keep(l.dropping(id, x: 0, y: by < 0 ? Double(r) - 0.9 : Double(r) + (l.rows[r].count == 2 ? 0.9 : 0.9)))
+    }
+}
+
+/// Takes the mouse itself, as the cards move about while you're holding one.
+private struct Grab: NSViewRepresentable {
+    let moved: (CGPoint, CGPoint) -> Void, dropped: () -> Void
+    func makeNSView(context: Context) -> Pad { Pad() }
+    func updateNSView(_ v: Pad, context: Context) { v.moved = moved; v.dropped = dropped }
+
+    final class Pad: NSView {
+        var moved: (CGPoint, CGPoint) -> Void = { _, _ in }, dropped: () -> Void = {}
+        private var start = CGPoint.zero
+        override var isFlipped: Bool { true }
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func isAccessibilityElement() -> Bool { false }
+        override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+        override func mouseDown(with e: NSEvent) { start = convert(e.locationInWindow, from: nil) }
+        override func mouseDragged(with e: NSEvent) { moved(start, convert(e.locationInWindow, from: nil)) }
+        override func mouseUp(with e: NSEvent) { dropped() }
+    }
+}
+
 // MARK: settings
 
 struct ExtensionsPage: View {
@@ -207,7 +324,14 @@ struct ExtensionsPage: View {
 
     var body: some View {
         Page(title: "extensions", sub: "small live panels. add one, then choose where it shows.") {
-            VStack(spacing: 8) { ForEach(Extra.allCases) { row($0) } }.frame(width: 700)
+            VStack(alignment: .leading, spacing: 8) {
+                if !Extra.home.rows.isEmpty {
+                    Text("on your launcher. drag to put two on one line, or give one its own.").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim)
+                    Arranger(width: 700, s: 1).padding(.bottom, 14)
+                }
+                ForEach(Extra.allCases) { row($0) }
+            }
+            .frame(width: 700)
         } right: { EmptyView() }
         .onAppear { Ext.freshen() }
     }
