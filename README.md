@@ -124,7 +124,7 @@ claude code uses the login already on your mac. other providers use your own key
 
 extensions and themes, inside the app. type `store` in the launcher and press return to get one.
 
-<img src="media/store.webp" alt="the store in settings, with nine extensions">
+<img src="media/store.webp" alt="the store in settings, with its extensions">
 
 an extension can show a live card in the launcher, the notch or on the lock screen, and some can search as you type. each one lists the sites it talks to and can't reach anything else, or your files.
 

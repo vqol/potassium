@@ -139,21 +139,6 @@
   },
   {
    "about": {
-    "id": "hacker-news",
-    "name": "hacker news",
-    "about": "the front page, and a search",
-    "icon": "icon.svg",
-    "by": "potassium",
-    "sites": [
-     "hn.algolia.com"
-    ],
-    "search": "search hacker news…",
-    "every": 15
-   },
-   "sha256": "2f6fa401b55c33306cdbf3095b838e34454971394475a5096634ac2d564f336c"
-  },
-  {
-   "about": {
     "id": "holidays",
     "name": "holidays",
     "about": "the next days off where you live",
