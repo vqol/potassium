@@ -67,8 +67,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 
 xattr -cr "$app"
-scripts/cert.sh
-codesign --force --options runtime --timestamp=none --entitlements scripts/potassium.entitlements --sign "potassium local signing" "$app"
+# POTASSIUM_SIGN=- signs without a certificate, for github's machines
+sign=${POTASSIUM_SIGN:-potassium local signing}
+[ "$sign" = - ] || scripts/cert.sh
+codesign --force --options runtime --timestamp=none --entitlements scripts/potassium.entitlements --sign "$sign" "$app"
 codesign --verify --strict "$app"
 rm -rf "$out"
 ditto --noextattr --noqtn "$app" "$out"
