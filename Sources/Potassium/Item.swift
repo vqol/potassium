@@ -15,6 +15,8 @@ struct Item: Identifiable {
     var file: FileHit?
     /// A download, drawn in its own way.
     var load: String?
+    /// An extension you keep on the first page.
+    var extra: Extra?
     var learns = false
     var tab: (@MainActor () -> Void)?
     var actions: @MainActor () -> [Action] = { [] }

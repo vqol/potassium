@@ -7,7 +7,7 @@ final class Launcher {
     static let shared = Launcher()
 
     enum Mode: Equatable {
-        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), ai(String), pick(Picks.Kind), web(URL), terminal
+        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), dictionary(String), extra(Extra), ai(String), pick(Picks.Kind), web(URL), terminal
         case recents(AppEntry), argument(String)
         case alias(String, String), hotkey(String, String), keyword(String)
     }
@@ -109,6 +109,7 @@ final class Launcher {
         mode = m
         query = text
         if case .files(let q) = m, !q.isEmpty { query = q; mode = .files("") }
+        if case .dictionary(let q) = m { query = q; mode = .dictionary("") }
         if case .alias(let id, _) = m { query = prefs.aliases[id] ?? "" }
         if case .keyword(let e) = m { query = prefs.emojiWords[e]?.joined(separator: ", ") ?? "" }
         focusTick += 1
@@ -126,6 +127,8 @@ final class Launcher {
         case .loads: Loads.shared.load()
         case .time: ScreenTime.shared.load()
         case .uninstall(let a?): Uninstall.shared.look(a)
+        case .extra(let e): e.fresh()
+        case .root: Extra.allCases.filter { $0.shows(.home) }.forEach { $0.fresh() }
         case .ai(let q):
             Task { await AIModels.shared.load() }
             if !q.isEmpty { query = ""; mode = .ai(""); Asker.fresh(); Asker.shared.ask(q) }
@@ -236,6 +239,12 @@ final class Launcher {
         case .loads: sections = loadSections()
         case .time: sections = timeSections()
         case .uninstall(let a): sections = uninstallSections(a)
+        case .dictionary: Meaning.shared.look(trimmed); sections = meaningSections()
+        case .extra(let e): sections = sect("", [Item(id: "extra", title: e.name, picture: .glyph(e.glyph), actions: {
+            let home = e.shows(.home)
+            return [Action(id: "set", title: "choose where it shows", glyph: .gear, key: .enter) { .after { SettingsWindow.open(.extensions) } },
+                    Action(id: "home", title: home ? "take off the launcher" : "keep on the launcher", glyph: .star, key: .char("f", [.command, .shift])) { e.show(.home, !home); HUD.show(home ? "taken off" : "it’s on your first page now"); return .reload }]
+        })])
         case .system, .speed, .ai, .web, .terminal: sections = []
         case .pick(let k): sections = sect(Picks.title(k).1, Picks.rows(k, trimmed))
         case .snippets: sections = sect("snippets", prefs.snippets.filter { trimmed.isEmpty || Fuzzy.score(folded: Fuzzy.fold(trimmed), in: Fuzzy.fold($0.name + " " + $0.keyword)) != nil }.map(snippetItem))
@@ -273,6 +282,8 @@ final class Launcher {
         case .speed: return "how fast your internet is"
         case .loads: return "paste a link to download it…"
         case .time: return "search your apps…"
+        case .dictionary: return "type a word…"
+        case .extra(let e): return e.name
         case .uninstall(let a): return a == nil ? "which app should go?" : "search its files…"
         case .chats: return "search your chats, or ask something new…"
         case .ai: return !Asker.shared.pictures.isEmpty ? "ask about it, or just press ↩" : Asker.shared.busy ? "say something else, it goes next…" : "message \(Asker.shared.provider.name)…"
@@ -303,6 +314,12 @@ final class Launcher {
                     + [Action(id: "open", title: "open link", glyph: .open, key: .enter) { NSWorkspace.outside?.open(u); return .close }, Self.peekAction(u)]
             })])
         }
+        out += sect("", Extra.allCases.filter { $0.shows(.home) }.map { e in
+            Item(id: "extra:" + e.rawValue, title: e.name, picture: .glyph(e.glyph), extra: e, actions: {
+                [Action(id: "open", title: "open", glyph: .open, key: .enter) { .go(.extra(e)) },
+                 Action(id: "off", title: "take off the launcher", glyph: .close, key: .char("x", .control)) { e.show(.home, false); return .reload }]
+            })
+        })
         if prefs.favouritesOn { out += sect("favourites", prefs.favourites.compactMap(item(id:))) }
         let skip = Set(prefs.favouritesOn ? prefs.favourites : [])
         var shown = skip
@@ -358,6 +375,24 @@ final class Launcher {
     func timeChanged() { if mode == .time { rebuild() } }
     func uninstallChanged() { if case .uninstall(_?) = mode { rebuild() } }
     func uninstalled() { if case .uninstall(_?) = mode { enter(.uninstall(nil), "") } }
+
+    private func meaningSections() -> [Sect] {
+        let d = Meaning.shared
+        let web = Action(id: "web", title: "look it up online", glyph: .globe, key: .enter(.command)) { d.lookOnline(); return .reload }
+        if d.found != nil {
+            return sect("", d.senses.map { s in
+                Item(id: s.id, title: d.found?.word ?? "", picture: .glyph(.text), actions: {
+                    [Action(id: "copy", title: "copy meaning", glyph: .copy, key: .enter) { Clip.copy(s.sense.text); HUD.show("copied"); return .stay },
+                     Action(id: "say", title: "say it", glyph: .sound, key: .char("s", .command)) { d.speak(); return .stay }] + (d.online ? [] : [web])
+                })
+            })
+        }
+        guard !d.word.isEmpty, !d.looking else { return [] }
+        var go = web
+        go.key = .enter
+        return sect("", d.guesses.map { g in Item(id: "guess:" + g, title: g, sub: "did you mean this?", picture: .glyph(.text), actions: { [weak self] in [Action(id: "use", title: "look up", glyph: .search, key: .enter) { self?.type(g); self?.focusTick += 1; return .stay }] }) }
+            + (d.problem.isEmpty ? [Item(id: "online", title: "look it up online", sub: "sends the word to dictionaryapi.dev", picture: .glyph(.globe), actions: { [go] })] : []))
+    }
 
     private func timeSections() -> [Sect] {
         let st = ScreenTime.shared, q = Fuzzy.fold(trimmed)
@@ -529,7 +564,7 @@ final class Launcher {
         }
         for c in Commands.enabled where !prefs.hidden.contains(c.id) {
             if let s = rank(c.id, [c.title] + c.words, q) { scored.append((s, commandItem(c))) }
-            else if c.ask != nil, let (s, rest) = inline(c, q, text) { scored.append((s, commandItem(c, argument: rest))) }
+            else if c.ask != nil || c.takes, let (s, rest) = inline(c, q, text) { scored.append((s, commandItem(c, argument: rest))) }
         }
         for l in prefs.links {
             let id = "link:" + l.id, name = Fuzzy.fold(l.name)

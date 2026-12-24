@@ -3,7 +3,7 @@ import PotassiumCore
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable {
-    case features, customise, everyday, library, music, extensions, widgets, themes, ai, shortcuts, permissions, privacy, about
+    case features, customise, everyday, library, music, extensions, themes, ai, shortcuts, permissions, privacy, about
     var glyph: Glyph {
         switch self {
         case .features: .grid
@@ -12,7 +12,6 @@ enum SettingsPage: String, CaseIterable {
         case .library: .link
         case .music: .music
         case .extensions: .cloud
-        case .widgets: .widgets
         case .themes: .drop
         case .ai: .spark
         case .shortcuts: .keyboard
@@ -37,8 +36,8 @@ enum SettingsPage: String, CaseIterable {
             + e(.customise, 1, [("size", "small large launcher"), ("position", "high centre low"), ("rows", "compact roomy"), ("corners", "round sharp"), ("transparency", "background see-through frosted clear glass blur solid"), ("grain", "background noise texture"), ("moving effect", "shader waves ascii dots glow cursor animation"), ("text size", "font bigger"), ("home page apps and commands", "home empty clean lively"), ("every app and command", "home show all"), ("favourites", "home pinned"), ("suggestions", "home recent"), ("bottom bar", "actions"), ("her in the search bar", "logo eyes")])
             + e(.everyday, 0, [("notes", "write autosave window")]) + e(.everyday, 1, [("download manager", "files copied link folder")]) + e(.everyday, 2, [("mirror", "camera photo video webcam menu bar")]) + e(.everyday, 3, [("screen time", "break limit reminder apple usage")])
             + e(.library, 0, [("quicklinks", "bookmarks links url"), ("snippets", "text expand template"), ("import from raycast", "move switch rayconfig")])
-            + e(.extensions, 0, [("extensions", "download starter sets calendar weather notes lock screen")])
-            + e(.themes, 0, [("themes", "colours paper mono midnight")]) + e(.widgets, 0, [("widgets", "lock screen")]) + e(.music, 0, [("music players", "spotify apple tidal")]) + e(.ai, 0, [("ai accounts", "claude chatgpt key")])
+            + e(.extensions, 0, [("extensions", "calendar weather claude usage batteries"), ("widgets", "lock screen notch launcher")])
+            + e(.themes, 0, [("themes", "colours paper mono midnight")]) + e(.music, 0, [("music players", "spotify apple tidal")]) + e(.ai, 0, [("ai accounts", "claude chatgpt key")])
             + e(.shortcuts, 0, [("launcher shortcut", "hotkey spotlight space command"), ("aliases", "short name"), ("command shortcuts", "hotkeys keys"), ("hidden commands", "show hide"), ("fallback searches", "web youtube search engine google duckduckgo")])
             + e(.permissions, 0, [("accessibility", "allow windows"), ("automation", "finder music"), ("files and folders", "desktop documents downloads")])
             + e(.privacy, 0, [("usage history", "clear learn forget"), ("what uses the network", "internet online"), ("ignored folders", "exclude hide files")])
@@ -150,7 +149,6 @@ struct SettingsView: View {
                 case .library: LibraryPage()
                 case .music: MusicPage()
                 case .extensions: ExtensionsPage()
-                case .widgets: WidgetsPage()
                 case .themes: ThemesPage()
                 case .ai: AIPage()
                 case .shortcuts: ShortcutsPage()

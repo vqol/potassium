@@ -93,3 +93,22 @@ import Testing
     #expect(a?.days["2025-03-01"]?.apps == ["x": 100, "y": 100])
     #expect(AppTime.apple("/nope/none.db", since: night, c) == nil)
 }
+
+@Test func readsDefinitions() {
+    let a = Definition(mac: "serendipity | ˌsɛr(ə)nˈdɪpɪti | noun [mass noun] the occurrence of events by chance: a fortunate stroke of serendipity | [count noun] : a series of small serendipities. ORIGIN 1754: coined by Horace Walpole.", word: "serendipity")
+    #expect(a?.say == "ˌsɛr(ə)nˈdɪpɪti" && a?.parts == [.init(kind: "noun", senses: [.init(text: "the occurrence of events by chance", examples: ["a fortunate stroke of serendipity", "a series of small serendipities"])])])
+    #expect(a?.origin == "1754: coined by Horace Walpole.")
+    let b = Definition(mac: "bat1 | bat | noun 1 a stick with 2 ends. • a turn at it. 2 a second thing. verb (bats) hit: he bats well. PHRASES off one's own bat x", word: "bat")
+    #expect(b?.word == "bat" && b?.parts.map(\.kind) == ["noun", "verb"] && b?.parts[0].senses.map(\.text) == ["a stick with 2 ends", "a turn at it", "a second thing"] && b?.parts[0].senses[1].minor == true)
+    #expect(Definition(mac: "", word: "x") == nil && Definition(online: Data("{}".utf8)) == nil)
+    #expect(Definition(online: Data(#"[{"word":"hi","phonetic":"/haɪ/","meanings":[{"partOfSpeech":"noun","definitions":[{"definition":"A greeting."}]}]}]"#.utf8))?.parts.first?.senses.first?.text == "A greeting")
+}
+
+@Test func readsClaudeLimits() {
+    var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/London")!
+    let now = c.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 18, minute: 12))!
+    let l = ClaudeLimit.read("You are\n\nCurrent session: 71% used · resets Dec 24 at 7:50pm (Europe/London)\nCurrent week (all models): 49% used · resets Dec 26 at 12pm (Europe/London)\nCurrent week (Sonnet only): 3% used\nLast 24h · 460", now: now)
+    #expect(l.map(\.name) == ["5 hours", "7 days", "7 days, sonnet only"] && l.map(\.used) == [71, 49, 3])
+    #expect(l[0].resets.map { ClaudeLimit.left($0, now) } == "1h 38m" && l[1].resets.map { ClaudeLimit.left($0, now) } == "1d 17h" && l[2].resets == nil)
+    #expect(ClaudeLimit.read("nothing here").isEmpty)
+}

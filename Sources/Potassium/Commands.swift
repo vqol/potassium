@@ -10,6 +10,8 @@ struct Command {
     var verb = "run command"
     /// What to ask for, when the command needs something typed.
     var ask: String?
+    /// Works with or without something typed after its name.
+    var takes = false
     var confirm = false
     /// Harmless enough to run straight from a link.
     var safe = false
@@ -20,7 +22,7 @@ struct Command {
 
 @MainActor enum Commands {
     static func find(_ id: String) -> Command? { byID[id] }
-    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    private static let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     static var enabled: [Command] { all.filter { $0.on(Store.shared.prefs) } }
 
     private static func search(_ id: String, _ title: String, _ sub: String, _ words: [String], _ glyph: Glyph, _ base: String) -> Command {
@@ -67,7 +69,11 @@ struct Command {
         search("wikipedia", "search wikipedia", "wikipedia.org", ["wiki"], .doc, "https://en.wikipedia.org/w/index.php?search="),
         search("github", "search github", "github.com", ["code", "repo"], .term, "https://github.com/search?q="),
         search("maps", "search maps", "apple maps", ["directions", "place", "map"], .globe, "maps://?q="),
-        search("dictionary", "look up a word", "dictionary", ["define", "meaning", "spelling"], .text, "dict://"),
+        Command(id: "command:dictionary", title: "dictionary", sub: "what a word means", words: ["define", "meaning", "look up", "definition", "spelling"], glyph: .text, verb: "open command", takes: true, safe: true) { q in .go(.dictionary(q)) },
+        Command(id: "command:weather", title: "weather", sub: "now and the hours ahead", words: ["forecast", "rain", "temperature"], glyph: .cloud, verb: "open command", safe: true, on: { $0.extensions.contains("weather") }) { _ in .go(.extra(.weather)) },
+        Command(id: "command:claude", title: "claude usage", sub: "how much is left", words: ["limits", "tokens"], glyph: .gauge, verb: "open command", safe: true, on: { $0.extensions.contains("claude") }) { _ in .go(.extra(.claude)) },
+        Command(id: "command:batteries", title: "batteries", sub: "your mac and bluetooth things", words: ["battery", "charge", "airpods"], glyph: .bolt, verb: "open command", safe: true, on: { $0.extensions.contains("batteries") }) { _ in .go(.extra(.batteries)) },
+        Command(id: "command:event", title: "next event", sub: "from your calendar", words: ["calendar", "meeting"], glyph: .calendar, verb: "open command", safe: true, on: \.notchCalendar) { _ in .go(.extra(.next)) },
 
         Command(id: "command:lock", title: "lock screen", words: ["lock mac"], glyph: .lock) { _ in
             .after { if !System.lock() { System.sleepDisplay() } }

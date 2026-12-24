@@ -66,6 +66,8 @@ struct Prefs: Codable, Equatable {
     var lockAwake = 2           // how long the locked screen stays on: macos decides, 5 min, 30 min, always
     var widgets = ["weather", "batteries", "next"]      // on the lock screen
     var lockPrivate = true      // no event names while locked
+    var extHome: [String] = []      // extensions on the launcher's first page
+    var extNotchOff: [String] = []  // and ones kept out of the notch
     var extensions: [String] = []
     var city = ""
     var notchAnywhere = true    // on screens with no notch

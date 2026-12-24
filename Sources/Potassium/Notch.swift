@@ -8,7 +8,7 @@ import SwiftUI
         var glyph: Glyph { [.notch, .tray, .widgets, .gauge, .bolt][rawValue] }
         var name: String { ["home", "shelf", "at a glance", "system", "tools"][rawValue] }
         /// "At a glance" is only there once an extension has something to put in it.
-        @MainActor static var shown: [Page] { allCases.filter { $0 != .glance || Ext.any([.weather, .claude, .batteries]) } }
+        @MainActor static var shown: [Page] { allCases.filter { $0 != .glance || Extra.allCases.contains { $0.shows(.notch) } } }
     }
     /// The small thing beside the closed notch.
     enum Live { case none, charging, timer, music, lyrics, level, device, notice, ask, offer, loads, muted }

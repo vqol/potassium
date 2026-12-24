@@ -82,7 +82,7 @@ import SwiftUI
 
     /// Only measures your mac while there's something to see.
     private func read(_ on: Bool) {
-        let want = on && LockWidget.system.on
+        let want = on && Extra.system.shows(.lock)
         guard want != reading else { return }
         reading = want
         want ? Stats.shared.watch() : Stats.shared.unwatch()
@@ -214,7 +214,8 @@ struct LockWidgets: View {
             if p.widgets.contains("claude"), Ext.claude.on {
                 card { HStack(spacing: 12) {
                     Icon(.gauge, 22)
-                    if let t = ClaudeUsage.shared.totals { pair(ClaudeTotals.short(t.fiveHours), "last 5 hours", 18) }
+                    if let l = ClaudeUsage.shared.limits.first { pair("\(l.used)%", l.resets.map { "resets in " + ClaudeLimit.left($0, Date()) } ?? l.name, 18) }
+                    else if let t = ClaudeUsage.shared.totals { pair(ClaudeTotals.short(t.fiveHours), "last 5 hours", 18) }
                     else if ClaudeUsage.shared.missing { pair("claude", "not on this mac", 14) } else { BoneLines(widths: [0.6, 0.9], height: 9, gap: 7) }
                 } }
             }

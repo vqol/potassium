@@ -27,7 +27,7 @@ struct FeaturesPage: View {
         .init(glyph: .trash, name: "app uninstaller", sub: "moves an app and its leftovers to the bin", path: \.uninstaller),
         .init(glyph: .timer, name: "screen time", sub: "counts the app in front, on this mac only", path: \.screenTime),
     ]
-    private let optional: [Row] = [.init(glyph: .lyrics, name: "lyrics", sub: "in the notch. sends the song and artist to lrclib.net", path: \.lyrics), .init(glyph: .lock, name: "lock screen widgets", sub: "widgets and music when locked")]
+    private let optional: [Row] = [.init(glyph: .lyrics, name: "lyrics", sub: "in the notch. sends the song and artist to lrclib.net", path: \.lyrics)]
 
     var body: some View {
         let p = Store.shared.prefs
@@ -310,36 +310,6 @@ struct MusicPage: View {
     }
 }
 
-
-struct WidgetsPage: View {
-    private struct One { let glyph: Glyph, name: String, sub: String; var id: LockWidget? }
-    private let all: [One] = [.init(glyph: .cloud, name: "weather", sub: "and when rain starts", id: .weather), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", id: .batteries), .init(glyph: .calendar, name: "next up", sub: "your next event", id: .next),
-                              .init(glyph: .gauge, name: "claude usage", sub: "the last 5 hours", id: .claude), .init(glyph: .pulse, name: "system monitor", sub: "processor, memory and heat", id: .system), .init(glyph: .timer, name: "countdown", sub: "days until anything"), .init(glyph: .sun, name: "sunset", sub: "when it gets dark")]
-    var body: some View {
-        Page(title: "widgets", sub: "for your lock screen. all free.") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(all, id: \.name) { w in
-                    Card(radius: 18) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Drawing("wall.jpg").aspectRatio(contentMode: .fill).allowsHitTesting(false).frame(height: 104).frame(maxWidth: .infinity).clipped()
-                                .overlay { Icon(w.glyph, 26, line: 1.6).frame(width: 74, height: 56).background(Theme.over(0.1), in: .rect(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.over(0.2))) }
-                                .clipShape(.rect(cornerRadius: 12)).padding(8)
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) { Text(w.name).font(.system(size: 13, weight: .semibold)); Text(w.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint) }
-                                Spacer()
-                                if let id = w.id {
-                                    Toggle2(w.name, on: Binding(get: { id.on }, set: { id.set($0) }), small: true)
-                                } else { Soon() }
-                            }
-                            .padding(.horizontal, 14).padding(.bottom, 13).padding(.top, 2)
-                        }
-                    }
-                    .opacity(w.id == nil ? 0.55 : 1)
-                }
-            }
-        }
-    }
-}
 
 struct ThemesPage: View {
     private struct Look { let name: String, sub: String, back: UInt32, text: UInt32, tile: UInt32, key: UInt32 }

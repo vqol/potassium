@@ -23,7 +23,7 @@ enum Ext: String, CaseIterable {
     }
 
     /// Looks again if what we have is old. Only called when something is about to show it.
-    @MainActor private func fresh() {
+    @MainActor func fresh() {
         switch self {
         case .weather: Sky.shared.fresh()
         case .claude: ClaudeUsage.shared.fresh()
@@ -99,6 +99,8 @@ enum Ext: String, CaseIterable {
 @MainActor @Observable final class ClaudeUsage {
     static let shared = ClaudeUsage()
     private(set) var totals: ClaudeTotals?
+    private(set) var limits: [ClaudeLimit] = []
+    @ObservationIgnored private var askedAt = Date.distantPast
     private(set) var missing = false
     @ObservationIgnored private var at = Date.distantPast
     @ObservationIgnored private var reader: Reader?
@@ -146,9 +148,36 @@ enum Ext: String, CaseIterable {
         }
     }
 
-    func forget() { totals = nil; reader = nil; at = .distantPast }
+    func forget() { totals = nil; reader = nil; at = .distantPast; limits = []; askedAt = .distantPast }
+
+    /// Claude Code answers this one itself. It costs nothing, and potassium never sees your login.
+    private func askLimits() {
+        guard Date().timeIntervalSince(askedAt) > 240, let path = Asker.claude else { return }
+        askedAt = Date()
+        let folder = Home.folder.appending(path: "usage", directoryHint: .isDirectory)
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let p = Process(), out = Pipe()
+            p.executableURL = URL(filePath: path)
+            p.arguments = ["-p", "/usage", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", ""]
+            p.currentDirectoryURL = folder
+            var env = ProcessInfo.processInfo.environment
+            env["PATH"] = [NSHomeDirectory() + "/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", env["PATH"] ?? "/usr/bin:/bin"].joined(separator: ":")
+            p.environment = env
+            p.standardInput = FileHandle.nullDevice
+            p.standardOutput = out
+            p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 30) { if p.isRunning { p.terminate() } }
+            let d = out.fileHandleForReading.readDataToEndOfFile()
+            let text = ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["result"] as? String ?? ""
+            let found = ClaudeLimit.read(text)
+            await MainActor.run { let u = ClaudeUsage.shared; if Ext.claude.on, !found.isEmpty { withAnimation(Motion.snap) { u.limits = found } } }
+        }
+    }
 
     func fresh() {
+        askLimits()
         guard !busy, Date().timeIntervalSince(at) > 60 else { return }
         let folder = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude/projects")
         missing = !FileManager.default.fileExists(atPath: folder.path)
@@ -217,9 +246,9 @@ struct Rings: View {
 struct GlancePage: View {
     var body: some View {
         HStack(spacing: 10) {
-            if Ext.weather.on { card { weather } }
-            if Ext.claude.on { card { claude } }
-            if Ext.batteries.on { card { if Charges.shared.all.isEmpty, !Charges.shared.looking { note("no batteries found") } else { Rings(size: 46) } } }
+            if Extra.weather.shows(.notch) { card { weather } }
+            if Extra.claude.shows(.notch) { card { claude } }
+            if Extra.batteries.shows(.notch) { card { if Charges.shared.all.isEmpty, !Charges.shared.looking { note("no batteries found") } else { Rings(size: 46) } } }
         }
         .frame(height: 122)
         .onAppear { Ext.freshen() }
@@ -261,9 +290,19 @@ struct GlancePage: View {
     @ViewBuilder private var claude: some View {
         if let t = ClaudeUsage.shared.totals {
             VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .top) {
+                if !ClaudeUsage.shared.limits.isEmpty {
+                    ForEach(ClaudeUsage.shared.limits.prefix(2), id: \.name) { l in
+                        HStack(spacing: 8) {
+                            Ring(part: Double(l.used) / 100, tint: Extra.tint(l.used), size: 15)
+                            Text(l.name); Spacer(minLength: 4)
+                            if let r = l.resets { Text(ClaudeLimit.left(r, Date())).foregroundStyle(Theme.dim) }
+                            Text("\(l.used)%").foregroundStyle(Extra.tint(l.used)).fontWeight(.semibold)
+                        }
+                        .font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)
+                    }
+                } else { HStack(alignment: .top) {
                     number(t.fiveHours, "last 5 hours"); Spacer(minLength: 4); number(t.today, "today"); Spacer(minLength: 4); number(t.week, "7 days")
-                }
+                } }
                 ForEach(t.projects.prefix(2), id: \.name) { p in
                     HStack(spacing: 8) {
                         Text(p.name).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
@@ -280,75 +319,5 @@ struct GlancePage: View {
 
     private func number(_ n: Int, _ name: String) -> some View {
         VStack(alignment: .leading, spacing: 1) { Text(ClaudeTotals.short(n)).font(.system(size: 18, weight: .semibold)).monospacedDigit(); Text(name).font(.system(size: 10.5)).foregroundStyle(Theme.dim) }.lineLimit(1)
-    }
-}
-
-// MARK: the settings page
-
-struct ExtensionsPage: View {
-    @State private var set = 0
-    @State private var city = Store.shared.prefs.city
-    private struct Card1 { let glyph: Glyph, name: String, sub: String, sets: Set<Int>; var ext: Ext?; var path: WritableKeyPath<Prefs, Bool>?; var inside = false; var lock: LockWidget? }
-    // starter sets: 1 everyday, 2 coding, 3 work, 4 looking after your mac
-    private let all: [Card1] = [
-        .init(glyph: .sun, name: "weather", sub: "hourly and rain", sets: [1], ext: .weather, lock: .weather), .init(glyph: .gauge, name: "claude usage", sub: "tokens by project", sets: [2], ext: .claude, lock: .claude), .init(glyph: .bolt, name: "battery rings", sub: "mac and bluetooth", sets: [1, 4], ext: .batteries, lock: .batteries),
-        .init(glyph: .calendar, name: "calendar", sub: "next event, join call", sets: [1, 3], path: \.notchCalendar, lock: .next), .init(glyph: .pulse, name: "system monitor", sub: "temps and memory", sets: [2, 4], inside: true, lock: .system), .init(glyph: .gauge, name: "chatgpt usage", sub: "codex limits", sets: [2]),
-        .init(glyph: .term, name: "coding agents", sub: "live tasks, done alerts", sets: [2]), .init(glyph: .translate, name: "translate", sub: "any language", sets: [1, 3]), .init(glyph: .doc, name: "notes", sub: "search “notes”", sets: [1, 3], inside: true),
-        .init(glyph: .camera, name: "capture", sub: "shots and recording", sets: [3]), .init(glyph: .sound, name: "sound mixer", sub: "volume per app", sets: [4]), .init(glyph: .tv, name: "displays", sub: "monitor brightness", sets: [4]),
-        .init(glyph: .hammer, name: "app uninstaller", sub: "search “uninstall”", sets: [4], inside: true), .init(glyph: .moon, name: "focus", sub: "block on a timer", sets: [3]), .init(glyph: .shuffle, name: "media tools", sub: "compress and gif", sets: [3]),
-        .init(glyph: .chip, name: "developer", sub: "brew, ports, github", sets: [2]), .init(glyph: .globe, name: "browser", sub: "tabs and history", sets: [1]), .init(glyph: .search, name: "spotify", sub: "search your library", sets: [1]),
-    ]
-
-    var body: some View {
-        Page(title: "extensions", sub: "built by us. nothing runs until you add it.") {
-            VStack(spacing: 8) {
-                if Ext.weather.on {
-                    Card(radius: 14) {
-                        HStack(spacing: 10) {
-                            Tile(glyph: .sun, size: 24)
-                            Text("weather for").font(.system(size: 13, weight: .medium))
-                            TextField("your city", text: $city).textFieldStyle(.plain).font(.system(size: 13)).onSubmit(save)
-                            Text(Sky.shared.now.map { "\($0.temp)°, \(Sky.shared.line)" } ?? Sky.shared.line).font(.system(size: 12)).foregroundStyle(Theme.faint).lineLimit(1)
-                            Pill("save", height: 26, save).disabled(city.trimmingCharacters(in: .whitespaces) == Store.shared.prefs.city)
-                        }
-                        .padding(.horizontal, 12).frame(height: 46)
-                    }
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                    ForEach(all.filter { set == 0 || $0.sets.contains(set) }, id: \.name) { e in
-                        let ready = e.ext != nil || e.path != nil || e.inside
-                        Card(radius: 14) {
-                            HStack(spacing: 10) {
-                                Tile(glyph: e.glyph, size: 30)
-                                VStack(alignment: .leading, spacing: 3) { Text(e.name).font(.system(size: 13, weight: .semibold)); Text(e.sub).font(.system(size: 11.5)).foregroundStyle(Theme.faint); if let w = e.lock { LockChip(widget: w, name: e.name).padding(.top, 3) } }.lineLimit(1)
-                                Spacer(minLength: 0)
-                                if let x = e.ext { button(x.on, e.name) { x.set(!x.on) } }
-                                else if let p = e.path { button(Store.shared.prefs[keyPath: p], e.name) { Store.shared.change { $0[keyPath: p].toggle() } } }
-                                else if e.inside { Text("built in").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint) }
-                                else { Soon() }
-                            }
-                            .padding(.horizontal, 12).frame(height: 92)
-                        }
-                        .opacity(ready ? 1 : 0.5)
-                    }
-                }
-            }
-        } right: { Tabs(names: ["all", "everyday", "coding", "work", "mac care"], pick: $set) }
-        .onAppear { Ext.freshen() }
-    }
-
-    private func save() {
-        let c = String(city.trimmingCharacters(in: .whitespaces).prefix(80))
-        Store.shared.change { $0.city = c }
-        Sky.shared.forget()
-        Sky.shared.fresh(force: true)
-    }
-
-    @ViewBuilder private func button(_ on: Bool, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button { withAnimation(Motion.snap) { act() }; Feedback.tap() } label: {
-            Text(on ? "added" : "get").font(.system(size: 12, weight: .semibold)).foregroundStyle(on ? Theme.dot : Theme.text)
-                .padding(.horizontal, on ? 2 : 16).frame(height: 26).background(on ? .clear : Theme.over(0.13), in: .capsule).contentShape(.capsule)
-        }
-        .buttonStyle(.plain).help(on ? "click to remove" : "").accessibilityLabel(on ? "remove \(name)" : "get \(name)")
     }
 }
