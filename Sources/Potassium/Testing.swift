@@ -1,0 +1,117 @@
+#if DEBUG
+import AppKit
+
+/// potassium://test?do=keys&keys=down,cmd+k  Only in debug builds, only in test mode.
+@MainActor enum Testing {
+    static func run(_ parts: URLComponents) {
+        for item in parts.queryItems ?? [] {
+            let v = item.value ?? ""
+            switch item.name {
+            case "keys": v.split(separator: ",").forEach { press(String($0)) }
+            case "type": target.map { w in (w.firstResponder as? NSTextInputClient)?.insertText(v, replacementRange: NSRange(location: NSNotFound, length: 0)) }
+            case "prefs": if let d = v.data(using: .utf8), let edit = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { patch(edit) }
+            case "setup": SetupWindow.open(step: Int(v) ?? 0)
+            case "dump": dump(to: v)
+            case "rub": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.deleteBackward(_:))) }
+            case "left": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.moveLeft(_:))) }
+            case "tab": SettingsModel.shared.tab = Int(v) ?? 0
+            case "notch": if v == "-1" { Notch.shared.hide() } else { Notch.shared.show(); Notch.shared.go(.init(rawValue: Int(v) ?? 0) ?? .home) }
+            case "song": NowPlaying.shared.pretend(v == "words")
+            case "pop": Pops.shared.show(v == "bright" ? .brightness(75) : v == "pods" ? .device("airpods pro", 82) : v == "say" ? .notice("timer set", bad: false) : .volume(Int(v) ?? 60, muted: false), for: 6)
+            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
+            case "snap": snap(to: v)
+            // out.png,milliseconds after now: several pictures of something moving
+            case "film": for (i, at) in [15, 60, 110, 170, 260, 420].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(at)) { snap(to: v + "\(i).png") } }
+            case "aipic": Task { await Snap.take(URL(filePath: v)) }
+            case "wait": NowPlaying.shared.pretendWaiting()
+            case "paused": NowPlaying.shared.pretend(paused: v == "1")
+            case "sky": Sky.shared.pretend()
+            case "lock": if v == "1" { Lock.shared.show() } else if v == "words" { Lock.shared.toggleWords() } else { Lock.shared.hide() }
+            case "ndrag": drag(v.split(separator: ",").compactMap { Double($0) }, NSApp.windows.first { $0.contentView is NotchHost })
+            case "bright": if let n = Double(v) { _ = Brightness.set(Float(n)) }
+            case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
+            case "plug": Power.shared.flash()
+            case "timer": Timers.shared.add(Double(v) ?? 60, "tea")
+            case "shelf": Shelf.shared.add([URL(filePath: v)])
+            case "drag": drag(v.split(separator: ",").compactMap { Double($0) })
+            default: break
+            }
+        }
+    }
+
+    /// The biggest hidden window, drawn by the app itself on a mid grey.
+    private static func snap(to path: String) {
+        guard let v = NSApp.windows.filter({ $0.isVisible && $0.frame.minY < -3000 }).max(by: { $0.frame.width < $1.frame.width })?.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+        v.cacheDisplay(in: v.bounds, to: r)
+        let i = NSImage(size: v.bounds.size, flipped: false) { b in NSColor(white: 0.45, alpha: 1).setFill(); b.fill(); r.draw(in: b); return true }
+        if let t = i.tiffRepresentation, let b = NSBitmapImageRep(data: t) { try? b.representation(using: .png, properties: [:])?.write(to: URL(filePath: path)) }
+    }
+
+    private static func patch(_ edit: [String: Any]) {
+        Store.shared.change { p in
+            guard var all = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(p))) as? [String: Any] else { return }
+            all.merge(edit) { _, new in new }
+            if let d = try? JSONSerialization.data(withJSONObject: all), let q = try? JSONDecoder().decode(Prefs.self, from: d) { p = q }
+        }
+    }
+
+    /// x1,y1,x2,y2 from the window's top left.
+    private static func drag(_ p: [Double], _ window: NSWindow? = nil) {
+        guard p.count == 4, let w = window ?? target else { return }
+        func send(_ t: NSEvent.EventType, _ x: Double, _ y: Double) {
+            NSEvent.mouseEvent(with: t, location: .init(x: x, y: w.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1).map { NSApp.postEvent($0, atStart: false) }
+        }
+        // from another thread, as a held slider keeps the main one busy
+        for i in 0...21 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.016 * Double(i)) {
+                RunLoop.main.perform(inModes: [.common, .eventTracking]) {
+                    MainActor.assumeIsolated {
+                        let t = Double(min(i, 20)) / 20
+                        send(i == 0 ? .leftMouseDown : i == 21 ? .leftMouseUp : .leftMouseDragged, p[0] + (p[2] - p[0]) * t, p[1] + (p[3] - p[1]) * t)
+                    }
+                }
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+            }
+        }
+    }
+
+    private static func dump(to path: String) {
+        let l = Launcher.shared
+        var out = "open \(LauncherWindow.shared.isOpen) mode \(l.mode) query '\(l.query)' selected \(l.selected) count \(l.count) sheet \(l.sheet?.title ?? "-") confirming \(l.confirming ?? "-")\n"
+        out += "clear \(Store.shared.prefs.clear) grain \(Store.shared.prefs.grain) tone \(Store.shared.prefs.skinTone)\n"
+        out += "bright \(Brightness.value ?? -1) volume \(System.volume ?? -1) muted \(System.isMuted ?? false)\n"
+        out += "timings " + LauncherWindow.shared.timings.map { String(format: "%.1f", $0) }.joined(separator: " ") + "\n"
+        let n = Notch.shared.model
+        out += "notch open \(n.open) page \(n.page) live \(n.live) words \(n.words) size \(n.left) \(n.right) \(n.height) middle \(n.middle) pointer \(NSEvent.mouseLocation)\n"
+        out += "web \(MiniWeb.shared.url?.absoluteString ?? "-") '\(MiniWeb.shared.title)' loading \(MiniWeb.shared.loading) problem \(MiniWeb.shared.problem ?? "-")\n"
+        out += "ai \(Asker.shared.provider.name) now \(AIModels.shared.current?.id ?? "nil") effort \(Asker.shared.effort) deep \(Asker.shared.deep) team \(Asker.shared.team) blind \(AIModels.shared.blind ?? "no") pics \(Asker.shared.pictures.count) chats \(Chats.shared.rows.count) models \(AIModels.shared.list(Asker.shared.provider).map(\.name))\n"
+        func inks(_ v: NSView) -> [Ink] { (v as? Ink).map { [$0] } ?? v.subviews.flatMap(inks) }
+        for w in NSApp.windows { for i in w.contentView.map(inks) ?? [] { out += "ink \(i.about)\n" } }
+        out += "sessions claude \(Sessions.shared.rows.filter { !$0.codex }.count) codex \(Sessions.shared.rows.filter(\.codex).count) looking \(Sessions.shared.looking) going \(Talks.shared.going.count) next \(Asker.shared.next.count) folder \(Asker.shared.folder ?? "-") thread \(Asker.shared.source?.id ?? "-") more \(Asker.shared.more) turns \(Asker.shared.turns.count)\n"
+        let sp = SpeedTest.shared
+        out += "speed \(sp.stage) \(sp.downs.count) \(sp.ups.count) \(sp.short) \(sp.delay ?? 0) \(sp.busyDelay ?? 0)\n"
+        if let t = Asker.shared.turns.last { out += "long \(t.answer.count) \(t.state)\n" }
+        for t in Asker.shared.turns where !t.steps.isEmpty { out += "steps \(t.steps)\n" }
+        for t in Asker.shared.turns { out += "turn \(t.state) [\(t.model)] \(t.question) -> \(t.answer.replacing("\n", with: "⏎").prefix(200))\n" }
+        for t in Terms.shared.all { out += "tab \(t.id == Terms.shared.selected ? "*" : " ") \(t.name) | \(t.logo ?? t.glyph.rawValue.prefix(6).description) | \(t.program) | \(t.folder) | busy \(t.busy) \(t.screen.cols)x\(t.screen.rows)\n" }
+        if l.mode == .terminal, let t = Terms.shared.current { out += t.screen.screen.joined(separator: "\n") + "\n" }
+        for s in l.sections { out += "[\(s.title)]\n" + s.items.prefix(12).map { "  \($0.title) | \($0.sub) | \($0.kind) | \($0.calc?.outputTag ?? "")\n" }.joined() }
+        try? out.write(toFile: path, atomically: true, encoding: .utf8)
+    }
+
+    private static var target: NSWindow? { NSApp.keyWindow ?? (Home.offScreen > 0 ? NSApp.windows.first { $0 is LauncherPanel && $0.isVisible } : nil) }
+    private static let codes: [String: UInt16] = ["down": 125, "up": 126, "left": 123, "right": 124, "return": 36, "esc": 53, "tab": 48, "space": 49, "back": 51]
+    private static func press(_ s: String) {
+        guard let w = target else { return }
+        var mods: NSEvent.ModifierFlags = [], parts = s.split(separator: "+").map(String.init)
+        let key = parts.removeLast()
+        for m in parts { mods.insert(m == "cmd" ? .command : m == "alt" ? .option : m == "ctrl" ? .control : .shift) }
+        var letters: [String: UInt16] = [:]
+        for c in UInt16(0)..<50 { letters[KeyCombo.name(c).lowercased(), default: c] = min(letters[KeyCombo.name(c).lowercased()] ?? c, c) }
+        guard let code = codes[key] ?? letters[key],
+              let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
+                                       characters: key == "space" ? " " : key, charactersIgnoringModifiers: key == "space" ? " " : key, isARepeat: false, keyCode: code) else { return }
+        w.sendEvent(e)
+    }
+}
+#endif
