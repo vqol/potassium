@@ -43,7 +43,13 @@ add `--plain` for text only.
 <summary>download a built app instead</summary>
 <br>
 
-every version is on the [releases page](https://github.com/vqol/potassium/releases/latest) as a zip. it isn't notarized by apple, so macos blocks it the first time: open it once, then allow it in system settings, privacy & security.
+every version is on the [releases page](https://github.com/vqol/potassium/releases/latest) as a zip. it isn't notarized by apple, so macos blocks it the first time. move it to applications, then run this and open it:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Potassium.app
+```
+
+or open it once, then allow it in system settings, privacy & security.
 </details>
 
 ## launcher

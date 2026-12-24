@@ -53,6 +53,12 @@ jobs:
           cat > notes.md <<NOTES
           the easiest way to install or update is the one line in the [readme](https://github.com/$GH_REPO#install). it builds this version on your mac.
 
-          the zip below is the same app, already built. it isn't notarized by apple, so macos blocks it the first time: open it once, then allow it in system settings, privacy & security.
+          the zip below is the same app, already built. it isn't notarized by apple, so macos blocks it the first time. move it to applications, then run this in terminal and open it:
+
+          \`\`\`bash
+          xattr -dr com.apple.quarantine /Applications/Potassium.app
+          \`\`\`
+
+          only do this for a copy you got from this page. or open it once, then allow it in system settings, privacy & security.
           NOTES
           gh release create "v$version" out/* --target "$GITHUB_SHA" --title "potassium $version" --notes-file notes.md --generate-notes
