@@ -175,6 +175,14 @@ enum Home {
         return 0
         #endif
     }()
+    /// A test copy whose notch really moves, as it's on the screen, but completely see-through.
+    static let ghost: Bool = {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["POTASSIUM_GHOST"] != nil
+        #else
+        return false
+        #endif
+    }()
     static let defaults = testing == nil ? UserDefaults.standard : UserDefaults(suiteName: "com.vqol.potassium.testing")!
 
     static let folder: URL = {

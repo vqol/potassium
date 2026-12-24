@@ -4,6 +4,21 @@ import SwiftUI
 extension Lyrics {
     /// Words land a touch before the voice, as the eye needs a head start.
     static let lead = 0.14
+
+    /// The stretches of a song, in its own time, when something on the lyrics moves.
+    static func busy(_ c: [Chunk]) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        for k in c {
+            // see Roll.place and ChunkText for where these come from
+            let glide = max(0.12, min(0.62, k.end - k.at)), from = k.at - 0.22 - lead
+            out.append(from...(from + glide + 0.04))
+            for w in k.words { let a = w.at - 0.04 - lead; out.append(a...(a + 0.12)) }
+        }
+        out.sort { $0.lowerBound < $1.lowerBound }
+        return out.reduce(into: []) { r, x in
+            if let l = r.last, x.lowerBound <= l.upperBound { r[r.count - 1] = l.lowerBound...max(l.upperBound, x.upperBound) } else { r.append(x) }
+        }
+    }
 }
 
 /// The few words being sung now, each lighting up as it comes.
@@ -19,14 +34,31 @@ struct ChunkText: View {
     }
 }
 
-/// Lyrics gliding past. Where they are comes straight from the song's clock, so the
+/// When to draw the lyrics. Where they are comes straight from the song's clock, so the
 /// movement can be as soft as it likes without the words ever falling behind.
+private struct Beats: TimelineSchedule {
+    let times: [ClosedRange<Double>], start: Date, on: Bool
+
+    func entries(from first: Date, mode: Mode) -> AnyIterator<Date> {
+        var next: Date? = first, n = 0
+        return AnyIterator {
+            guard let now = next else { return nil }
+            let at = now.timeIntervalSince(start) + 1.0 / 60
+            while n < times.count, times[n].upperBound < at { n += 1 }
+            // sixty times a second while something moves, then nothing at all until the next word
+            next = !on || n >= times.count ? nil : start.addingTimeInterval(max(at, times[n].lowerBound))
+            return now
+        }
+    }
+}
+
+/// Lyrics gliding past, drawn only while a word is lighting up or a line is on its way.
 private struct Roll: View {
     let chunks: [Lyrics.Chunk], size: Double, row: Double, around: Int, clicks: Bool
 
     var body: some View {
         let song = NowPlaying.shared
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !song.playing)) { t in
+        TimelineView(Beats(times: Lyrics.busy(chunks), start: Date().addingTimeInterval(-song.elapsed()), on: song.playing)) { t in
             let now = song.elapsed(t.date) + Lyrics.lead, at = Self.place(chunks, now), mid = Int(at.rounded(.down))
             ZStack(alignment: .leading) {
                 ForEach(max(0, mid - around - 1)...max(0, mid + around + 2), id: \.self) { n in

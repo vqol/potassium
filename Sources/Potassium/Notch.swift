@@ -23,36 +23,38 @@ import SwiftUI
     var hasNotch = false
     /// The lyric beside the closed notch, as big as the menu bar icons let it be.
     var lyric = LyricFit(free: 262)
-    /// How far the black shape reaches left and right of the notch's middle, and down.
-    var left = 95.0
-    var right = 95.0
-    var height = 32.0
-    /// Where the notch's middle is inside the window.
-    var middle = 95.0
+    /// Everything that moves, moving together: how far the shape reaches from the notch's middle, its corners,
+    /// how open it is (0 to 1), and how wide the pages are laid out.
+    var left = 95.0; var right = 95.0; var height = 32.0; var radius = 11.0; var flare = 10.0; var shown = 0.0; var wide = 720.0
+    /// How far it travels while a camera's shutter would be open.
+    var smear = CGSize.zero
 
-    /// The curve that fills the corner between the shape's sides and the top of the screen.
-    var flare: Double { open ? 16 : 10 }
-    /// Goes up by one each time the notch lands shut, to set off the wobble.
-    var landings = 0
     /// Pointed at, about to open.
     var near = false
     /// Which way the last page turn went.
     var forward = true
     var top: Double { hasNotch ? notch.height : 34 }
     var openHeight: Double { top + (words && page == .home ? 172 : 164) }
-    var openWidth: Double { words && page == .home ? 868 : 688 }
+    var openWidth: Double { width(page) }
+    func width(_ p: Page) -> Double { words && p == .home ? 868 : 688 }
 }
 
 /// Solid black around the notch: small live things while closed, pages when open.
 @MainActor final class Notch {
+    /// Only the notch of a see-through test copy comes near the screen. Everything else stays far below it.
+    private static var away: Double { Home.ghost ? 300 : Home.offScreen }
     static let shared = Notch()
     let model = NotchModel()
     private var panel: NSPanel?
     private var watcher: Any?
     private var opening: DispatchWorkItem?
     private var shutting: DispatchWorkItem?
-    private var fitting: DispatchWorkItem?
-    private var isShutting = false
+    private var host: NotchHost?
+    /// left, right, height, radius, flare, how open out of 100, page width
+    private var glide = Glide([95, 95, 32, 11, 10, 0, 720])
+    private var pace = 12.0
+    private var link: CADisplayLink?, clock: Timer?, last = 0.0
+    private var size = CGSize.zero
     private var measuring: Timer?
     var isUp: Bool { panel?.isVisible == true }
 
@@ -77,7 +79,9 @@ import SwiftUI
         inside.frame = host.bounds
         inside.autoresizingMask = [.width, .height]
         host.addSubview(inside)
+        if Home.ghost { p.alphaValue = 0; p.ignoresMouseEvents = true }
         p.contentView = host
+        self.host = host
         panel = p
         NowPlaying.shared.start()
         Power.shared.start()
@@ -86,10 +90,14 @@ import SwiftUI
     }
 
     private func tearDown() {
-        [opening, shutting, fitting].forEach { $0?.cancel() }
+        [opening, shutting].forEach { $0?.cancel() }
         measure(false)
         watcher.map(NotificationCenter.default.removeObserver)
         panel?.orderOut(nil)
+        stopMoving()
+        glide.jump()
+        host = nil
+        size = .zero
         panel?.contentView = nil
         panel = nil
         model.open = false
@@ -109,7 +117,7 @@ import SwiftUI
             model.hasNotch = false
             model.notch = CGSize(width: 130, height: 28)
         }
-        if model.hasNotch || Store.shared.prefs.notchAnywhere { settle(); panel?.orderFrontRegardless() } else { panel?.orderOut(nil) }
+        if model.hasNotch || Store.shared.prefs.notchAnywhere { size = .zero; settle(); panel?.orderFrontRegardless() } else { panel?.orderOut(nil) }
         Levels.shared.sync()
     }
 
@@ -140,7 +148,7 @@ import SwiftUI
         }
         measure(live == .lyrics || (live == .music && model.lyric == nil))
         if live != model.live { withAnimation(Motion.wing) { model.live = live } }
-        let half = model.notch.width / 2, flare = model.flare
+        let half = model.notch.width / 2, flare = model.open ? 16.0 : 10.0
         var l = half + flare, r = half + flare, h = model.notch.height
         if model.open {
             l = model.openWidth / 2 + flare
@@ -172,18 +180,85 @@ import SwiftUI
             // leans towards the pointer just before it opens
             if model.near { l += 5; r += 5; h += 4 }
         }
-        guard l != model.left || r != model.right || h != model.height || panel?.frame.width != l + r else { return }
-        let opening = l + r > model.left + model.right && model.open, closing = isShutting
-        // the window grows first and shrinks last, with room for the wobble to go past the edge
-        frame(max(l, model.left) + 44, max(r, model.right) + 44, max(h, model.height) + 30)
-        withAnimation(opening ? Motion.jelly : closing ? Motion.shut : Motion.wing) { model.left = l; model.right = r; model.height = h }
-        if closing, Motion.springy { model.landings += 1 }
-        isShutting = false
-        fitting?.cancel()
-        let w = DispatchWorkItem { [weak self] in self?.frame(l, r, h) }
-        fitting = w
-        if Motion.off { w.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w) }
+        let wide = model.open ? model.openWidth + 32 : glide.to[6]
+        // laid out at its full size before the shape gets there
+        if model.open, glide.at[5] == 0 { glide.put(6, wide) }
+        let to = [l, r, h, model.open ? 36 : live == .ask || live == .offer ? 26 : 11, flare, model.open ? 100 : 0, wide]
+        guard to != glide.to || size == .zero else { return }
+        pace = Motion.pace(model.open != (glide.to[5] == 100) ? (model.open ? .open : .shut) : .wing)
+        glide.to = to
+        if Motion.off || size == .zero { glide.jump() }
+        track()
+        // big enough for the whole trip before it sets off, and trimmed once it's there
+        if glide.resting { arrive() } else {
+            fit(max(l, r, glide.at[0], glide.at[1], size.width / 2) + 30, max(h, glide.at[2], size.height) + 14)
+            startMoving()
+        }
     }
+
+    // MARK: moving
+
+    private func startMoving() {
+        guard link == nil, clock == nil else { return }
+        last = CACurrentMediaTime()
+        if Home.offScreen > 0, !Home.ghost {
+            // there's no screen to keep time with out there
+            clock = Timer(timeInterval: 1 / 60, repeats: true) { _ in MainActor.assumeIsolated { Notch.shared.move() } }
+            clock.map { RunLoop.main.add($0, forMode: .common) }
+        } else {
+            link = host?.displayLink(target: self, selector: #selector(move))
+            link?.add(to: .main, forMode: .common)
+        }
+    }
+    private func stopMoving() { link?.invalidate(); link = nil; clock?.invalidate(); clock = nil }
+
+    @objc private func move() {
+        let now = CACurrentMediaTime(), dt = now - last
+        last = now
+        // a frame that came late is caught up gently, never skipped over
+        glide.step(min(dt, 1 / 45), pace: pace)
+        if glide.resting { arrive() } else { apply() }
+        #if DEBUG
+        if !tape.isEmpty || recorded != nil {
+            tape.append(String(format: "%.0f:%.0f,%.0f,%.2f,w%.0f", (now - began) * 1000, model.left + model.right, model.height, model.shown, size.width))
+            if glide.resting { recorded?(tape.joined(separator: " ")); recorded = nil; tape = [] }
+        }
+        #endif
+    }
+    #if DEBUG
+    private var tape: [String] = [], recorded: ((String) -> Void)?, began = 0.0
+    func record(_ done: @escaping (String) -> Void) { tape = []; recorded = done; began = CACurrentMediaTime() }
+    #endif
+
+    private func arrive() {
+        stopMoving()
+        apply()
+        fit(max(glide.at[0], glide.at[1]), glide.at[2])
+    }
+
+    private func apply() {
+        let a = glide.at, v = glide.speed
+        model.left = a[0]; model.right = a[1]; model.height = a[2]; model.radius = a[3]; model.flare = a[4]; model.shown = a[5] / 100; model.wide = a[6]
+        func far(_ s: Double, _ most: Double) -> Double { let d = abs(s) * 0.034; return Motion.off || d < 0.6 ? 0 : min(most, d) }
+        model.smear = CGSize(width: far((v[0] + v[1]) / 2, 30), height: far(v[2], 24))
+    }
+
+    /// The window always has the notch in its middle, so changing its size never moves what's in it.
+    private func fit(_ half: Double, _ h: Double) {
+        guard let s = screen else { return }
+        let want = CGSize(width: (half).rounded(.up) * 2, height: h.rounded(.up))
+        guard want != size else { return }
+        size = want
+        panel?.setFrame(NSRect(x: s.frame.midX - want.width / 2, y: s.frame.maxY - want.height - Self.away, width: want.width, height: want.height), display: true)
+        track()
+    }
+
+    /// Where the pointer counts as being on it: where the shape is headed, not the clear part of the window.
+    var reach: NSRect {
+        guard let s = screen else { return .zero }
+        return NSRect(x: s.frame.midX - glide.to[0], y: s.frame.maxY - glide.to[2] - Self.away, width: glide.to[0] + glide.to[1], height: glide.to[2] + 1)
+    }
+    private func track() { host?.updateTrackingAreas() }
 
     /// From the notch to the first menu bar icon. Where the icons are needs no permission, only what's in them does.
     private func free() -> Double {
@@ -214,12 +289,6 @@ import SwiftUI
         }
     }
 
-    private func frame(_ l: Double, _ r: Double, _ h: Double) {
-        guard let s = screen else { return }
-        model.middle = l
-        panel?.setFrame(NSRect(x: s.frame.midX - l, y: s.frame.maxY - h - Home.offScreen, width: l + r, height: h), display: true)
-    }
-
     // MARK: opening
 
     func pointed() {
@@ -247,7 +316,7 @@ import SwiftUI
         NowPlaying.shared.opened()
         Agenda.shared.read()
         Shelf.shared.tidy()
-        withAnimation(Motion.jelly) { model.open = true }
+        model.open = true
         settle()
     }
 
@@ -256,7 +325,7 @@ import SwiftUI
         if model.near { model.near = false; settle() }
         shutting?.cancel()
         let w = DispatchWorkItem { [weak self] in
-            guard let self, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+            guard let self, !self.reach.contains(NSEvent.mouseLocation) else { return }
             self.hide()
         }
         shutting = w
@@ -265,8 +334,7 @@ import SwiftUI
 
     func hide() {
         guard model.open else { return }
-        isShutting = true
-        withAnimation(Motion.shut) { model.open = false }
+        model.open = false
         settle()
     }
 
@@ -304,10 +372,15 @@ final class NotchHost: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        guard let window else { return }
+        let r = window.convertFromScreen(Notch.shared.reach).intersection(bounds)
+        addTrackingArea(NSTrackingArea(rect: r, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
+        // nobody says so when it shrinks away from under the pointer
+        if on, !r.contains(window.mouseLocationOutsideOfEventStream) { on = false; Notch.shared.hideSoon() }
     }
-    override func mouseEntered(with e: NSEvent) { Notch.shared.pointed() }
-    override func mouseExited(with e: NSEvent) { Notch.shared.hideSoon() }
+    private var on = false
+    override func mouseEntered(with e: NSEvent) { on = true; Notch.shared.pointed() }
+    override func mouseExited(with e: NSEvent) { on = false; Notch.shared.hideSoon() }
 
     /// One swipe turns one page.
     override func scrollWheel(with e: NSEvent) {
@@ -354,45 +427,24 @@ struct NotchShape: Shape {
 
 // MARK: what's in it
 
-/// The black shape and what's in it. It's told its size on every frame, so it knows how fast it's going and can blur to match.
-private struct NotchBody<Inside: View>: View, @preconcurrency Animatable {
-    var left: Double, right: Double, height: Double
-    /// Where it's heading. Once there, it's sharp.
-    let end: [Double]
-    let wide: Double, deep: Double, middle: Double, radius: Double, flare: Double
-    let inside: Inside
-    let tap: () -> Void
-    @State private var pace = Pace()
-
-    var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
-        get { .init(left, .init(right, height)) }
-        set { left = newValue.first; right = newValue.second.first; height = newValue.second.second }
+/// Blur in the direction something moves: squashed, blurred, then stretched back out.
+struct Smear: ViewModifier, @preconcurrency Animatable {
+    var x: Double, y: Double
+    var animatableData: AnimatablePair<Double, Double> { get { .init(x, y) } set { x = newValue.first; y = newValue.second } }
+    func body(content: Content) -> some View {
+        let r = max(min(x, y), max(x, y) / 6), kx = r > 0.05 ? max(1, x / r) : 1, ky = r > 0.05 ? max(1, y / r) : 1
+        content.scaleEffect(x: 1 / kx, y: 1 / ky).blur(radius: r > 0.05 ? r : 0).scaleEffect(x: kx, y: ky)
     }
+}
 
-    /// How far it travels while a camera's shutter would be open.
-    @MainActor private final class Pace {
-        var w = 0.0, h = 0.0, at = 0.0, x = 0.0, y = 0.0
-        func step(_ nw: Double, _ nh: Double, still: Bool) -> CGSize {
-            let now = CACurrentMediaTime(), dt = now - at
-            // asked twice in one frame
-            if dt < 0.004, !still { return CGSize(width: x, height: y) }
-            let far = dt > 0.1 || still
-            // each side only moves half of what the width does
-            x = far ? 0 : min(30, abs(nw - w) / 2 / dt * 0.034)
-            y = far ? 0 : min(24, abs(nh - h) / dt * 0.034)
-            if x < 0.8 { x = 0 }
-            if y < 0.8 { y = 0 }
-            w = nw; h = nh; at = now
-            return CGSize(width: x, height: y)
-        }
-    }
+/// The black shape and what's in it. All of it is placed by the same few numbers, so nothing can run ahead or lag behind.
+private struct NotchView: View {
+    let model: NotchModel
 
     var body: some View {
-        let w = max(0, left + right + wide), h = max(0, height + deep)
-        let still = Motion.off || (wide == 0 && deep == 0 && zip([left, right, height], end).allSatisfy { abs($0 - $1) < 0.01 })
-        let go = pace.step(w, h, still: still), shape = NotchShape(radius: radius, flare: flare)
+        let w = max(0, model.left + model.right), h = max(0, model.height), go = model.smear, shape = NotchShape(radius: model.radius, flare: model.flare)
         Color.black
-            .overlay(alignment: .top) { inside.modifier(Smear(x: go.width * 0.22, y: go.height * 0.22)) }
+            .overlay(alignment: .top) { inside(w).modifier(Smear(x: go.width * 0.22, y: go.height * 0.22)) }
             .frame(width: w, height: h)
             // everything lives inside the black, also while it moves
             .clipShape(shape).contentShape(shape)
@@ -406,77 +458,65 @@ private struct NotchBody<Inside: View>: View, @preconcurrency Animatable {
                 }
                 .frame(width: w, height: h, alignment: .top).allowsHitTesting(false)
             }
-            .onTapGesture(perform: tap)
-            .offset(x: middle - left - wide / 2)
+            .onTapGesture { if !model.open, !model.asking { Notch.shared.show() } }
+            .offset(x: (model.right - model.left) / 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .foregroundStyle(Theme.text)
+            .environment(\.colorScheme, .dark)
+            .ignoresSafeArea()
     }
-}
 
-/// Blur in the direction something moves: squashed, blurred, then stretched back out.
-struct Smear: ViewModifier, @preconcurrency Animatable {
-    var x: Double, y: Double
-    var animatableData: AnimatablePair<Double, Double> { get { .init(x, y) } set { x = newValue.first; y = newValue.second } }
-    func body(content: Content) -> some View {
-        let r = max(min(x, y), max(x, y) / 6), kx = r > 0.05 ? max(1, x / r) : 1, ky = r > 0.05 ? max(1, y / r) : 1
-        content.scaleEffect(x: 1 / kx, y: 1 / ky).blur(radius: r > 0.05 ? r : 0).scaleEffect(x: kx, y: ky)
-    }
-}
-
-private struct NotchView: View {
-    let model: NotchModel
-    @Namespace private var space
-
-    var body: some View {
-        // after it lands shut it wobbles by a tenth: out and thin, then in and deep
-        KeyframeAnimator(initialValue: 0.0, trigger: model.landings) { wobble in
-            let wide = wobble * 0.1 * model.notch.width, deep = -wobble * 0.1 * model.notch.height
-            NotchBody(left: model.left, right: model.right, height: model.height, end: [model.left, model.right, model.height], wide: wide, deep: deep, middle: model.middle,
-                      radius: model.open ? 36 : model.asking ? 26 : 11, flare: model.flare, inside: inside) { if !model.open, !model.asking { Notch.shared.show() } }
-        } keyframes: { _ in
-            KeyframeTrack {
-                LinearKeyframe(0, duration: 0.6)
-                CubicKeyframe(1, duration: 0.17)
-                CubicKeyframe(-0.5, duration: 0.18)
-                CubicKeyframe(0.22, duration: 0.18)
-                CubicKeyframe(0, duration: 0.2)
+    /// Both are there while it moves, one giving way to the other as it opens or shuts.
+    private func inside(_ w: Double) -> some View {
+        let p = model.shown, page = min(1, max(0, (p - 0.12) / 0.4)), small = 1 - min(1, max(0, (p - 0.08) / 0.4))
+        let flies = p > 0 && p < 1 && model.page == .home && (model.live == .music || model.live == .lyrics)
+        return ZStack(alignment: .top) {
+            if p < 1 { closed(flies).opacity(small).blur(radius: (1 - small) * 5).allowsHitTesting(!model.open) }
+            if model.open || p > 0 { pages(flies).scaleEffect(p < 1 ? min(1, w / max(model.wide, 1)) : 1, anchor: .top).opacity(page).blur(radius: (1 - page) * 5).allowsHitTesting(model.open) }
+            // the small cover and the big one are the same thing moving
+            if flies {
+                let size = 21 + 101 * p, x = (model.flare + 12) * (1 - p) + 42 * p, y = (model.notch.height - 21) / 2 * (1 - p) + (model.top + 14) * p
+                Cover(size: size).shadow(color: .white.opacity(NowPlaying.shared.playing ? 0.12 * p : 0), radius: 16).position(x: x + size / 2, y: y + size / 2).frame(width: w, height: 300, alignment: .topLeading).allowsHitTesting(false)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .foregroundStyle(Theme.text)
-        .environment(\.colorScheme, .dark)
-        .ignoresSafeArea()
+        .frame(width: w, alignment: .top)
     }
 
-    @ViewBuilder private var inside: some View {
-        if model.open {
-            VStack(spacing: 0) {
-                TopRow(model: model).frame(height: model.top)
+    private func pages(_ flies: Bool) -> some View {
+        VStack(spacing: 0) {
+            TopRow(model: model).frame(height: model.top)
+            ZStack(alignment: .topLeading) {
                 Group {
                     switch model.page {
-                    case .home: HomePage(model: model, space: space)
-                    case .shelf: ShelfPage()
-                    case .glance: GlancePage()
-                    case .system: Dashboard()
-                    case .tools: ToolsPage()
+                    case .home: HomePage(model: model, flies: flies).frame(width: model.width(.home) - 52, alignment: .leading)
+                    case .shelf: ShelfPage().frame(width: 636)
+                    case .glance: GlancePage().frame(width: 636)
+                    case .system: Dashboard().frame(width: 636)
+                    case .tools: ToolsPage().frame(width: 636)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 14)
                 .transition(.turn(forward: model.forward))
             }
-            .padding(.horizontal, 26 + model.flare)
-            // laid out at its full size from the start, so nothing slides about as the shape grows
-            .frame(width: model.openWidth + 2 * model.flare, height: model.openHeight)
-            .overlay(alignment: .bottom) {
-                if Pops.shared.now != nil { PopRow().padding(.horizontal, 40).frame(width: 360, height: 40).background(.black).transition(.opacity) }
-            }
-            .transition(.soft)
-        } else if model.live == .level || model.live == .notice {
+            // held by the left edge, so the shape uncovers the rest as it grows
+            .frame(width: model.wide - 84, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top).padding(.top, 14)
+        }
+        .padding(.horizontal, 42)
+        // laid out at its full size from the start, then grown along with the shape
+        .frame(width: model.wide, height: model.openHeight)
+        .overlay(alignment: .bottom) {
+            if Pops.shared.now != nil { PopRow().padding(.horizontal, 40).frame(width: 360, height: 40).background(.black).transition(.opacity) }
+        }
+    }
+
+    @ViewBuilder private func closed(_ flies: Bool) -> some View {
+        if model.live == .level || model.live == .notice {
             PopRow().padding(.horizontal, 18 + model.flare).frame(height: 36).padding(.top, model.notch.height - 3).transition(.soft)
         } else if model.live == .ask {
             if let e = Asks.shared.up { NotchAsk(entry: e).padding(.horizontal, model.flare).padding(.top, model.notch.height).transition(.soft) }
         } else if model.live == .offer {
             if let o = Loads.shared.offer { NotchOffer(offer: o).padding(.horizontal, model.flare).padding(.top, model.notch.height).transition(.soft) }
         } else if model.live != .none {
-            LiveRow(model: model, space: space).padding(.horizontal, model.flare).transition(.soft)
+            LiveRow(model: model, flies: flies).padding(.horizontal, model.flare).transition(.soft)
         }
     }
 }
@@ -559,7 +599,7 @@ private struct Battery: View {
 // MARK: closed
 
 private struct LiveRow: View {
-    let model: NotchModel, space: Namespace.ID
+    let model: NotchModel, flies: Bool
     private var song: NowPlaying { .shared }
 
     var body: some View {
@@ -579,9 +619,9 @@ private struct LiveRow: View {
         case .charging: Text("charging").foregroundStyle(Theme.dot)
         case .timer: Icon(.timer, 16)
         case .muted: MicSign(size: 13)
-        case .loads: Icon(.tray, 16).foregroundStyle(Loads.shared.active.first.map { Loads.shared.tint($0.id) } ?? Theme.text)
-        case .music: Cover(size: 21, space: space)
-        case .lyrics: HStack(spacing: 8) { Cover(size: 21, space: space); Bars(on: song.playing, count: 4).frame(width: 18, height: 14) }
+        case .loads: Icon(.tray, 16).foregroundStyle(Loads.shared.lead.map(Loads.shared.tint) ?? Theme.text)
+        case .music: Cover(size: 21).opacity(flies ? 0 : 1)
+        case .lyrics: HStack(spacing: 8) { Cover(size: 21).opacity(flies ? 0 : 1); Bars(on: song.playing, count: 4).frame(width: 18, height: 14) }
         case .device: HStack(spacing: 7) { Image(systemName: "headphones").font(.system(size: 13)); if case .device(let n, _) = Pops.shared.now { Text(n).lineLimit(1) } }
         case .none, .level, .notice, .ask, .offer: EmptyView()
         }
@@ -595,9 +635,10 @@ private struct LiveRow: View {
             if let t = Timers.shared.next { Text(timerInterval: Date()...max(t.end, Date()), countsDown: true).monospacedDigit().multilineTextAlignment(.trailing).fixedSize() }
         case .loads:
             HStack(spacing: 6) {
-                let part = Loads.shared.part
-                if let part { Text("\(Int(part * 100))%").monospacedDigit().fixedSize() }
-                Circle().stroke(Theme.over(0.2), lineWidth: 2.5).overlay(Circle().trim(from: 0, to: part ?? 0.2).stroke(.white, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)).animation(Motion.off ? nil : .linear(duration: 0.25), value: part)).frame(width: 14, height: 14)
+                // whole percents, so it only draws when the number changes
+                let percent = Loads.shared.percent, part = percent.map { Double($0) / 100 }
+                if let percent { Text("\(percent)%").monospacedDigit().fixedSize() }
+                Circle().stroke(Theme.over(0.2), lineWidth: 2.5).overlay(Circle().trim(from: 0, to: part ?? 0.2).stroke(.white, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))).frame(width: 14, height: 14)
             }
         case .music: Bars(on: song.playing, count: 5).frame(width: 24, height: 15)
         case .lyrics:
@@ -618,11 +659,8 @@ private struct LiveRow: View {
 /// The song's cover. The small one beside the notch and the big one in the player are the same thing moving.
 struct Cover: View {
     let size: Double
-    var space: Namespace.ID?
 
-    var body: some View {
-        if let space { picture.matchedGeometryEffect(id: "cover", in: space).frame(width: size, height: size) } else { picture.frame(width: size, height: size) }
-    }
+    var body: some View { picture.frame(width: size, height: size) }
 
     private var picture: some View {
         Color.clear.overlay {
@@ -658,30 +696,63 @@ private extension AnyTransition {
     }
 }
 
-/// A little movement while something plays. It isn't listening to the sound.
+/// The bars beside a song. Plain layers that macOS moves by itself, as redrawing them here
+/// would mean working out the whole notch again for every step.
 struct Bars: View {
     let on: Bool, count: Int
-    var body: some View { Moving(level: on ? 1 : 0, count: count).animation(Motion.off ? nil : .spring(response: 0.55, dampingFraction: 0.8), value: on).accessibilityHidden(true) }
+    var body: some View { Moving(on: on, count: count).accessibilityHidden(true) }
 
-    /// At level 0 every bar has shrunk to a dot.
-    private struct Moving: View, Animatable {
-        var level: Double
-        let count: Int
-        nonisolated var animatableData: Double { get { level } set { level = newValue } }
+    private struct Moving: NSViewRepresentable {
+        let on: Bool, count: Int
+        func makeNSView(context: Context) -> Pillars { Pillars(count) }
+        func updateNSView(_ v: Pillars, context: Context) { v.on = on }
+    }
 
-        var body: some View {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: level < 0.001 || Motion.off)) { t in
-                Canvas { c, size in
-                    let real = SoundMeter.shared.bands, time = t.date.timeIntervalSinceReferenceDate, w = size.width / (Double(count) * 1.8 - 0.8)
-                    for i in 0..<count {
-                        let x = Double(i)
-                        // the song itself, or a slow wave until we're allowed to hear it
-                        let wave = real.map { 0.12 + 0.88 * Double($0[min(4, i * 5 / count)]) } ?? 0.42 + 0.18 * sin(time * 3 - x * 0.9)
-                        let h = max(w, w + (size.height * wave - w) * min(1, max(0, level)))
-                        c.fill(Path(roundedRect: CGRect(x: x * w * 1.8, y: (size.height - h) / 2, width: w, height: h), cornerRadius: w / 2), with: .color(.white))
-                    }
-                }
+    final class Pillars: NSView {
+        var on = false { didSet { if on != oldValue { wind() } } }
+        private let bars: [CALayer]
+        private var clock: Timer?
+
+        init(_ count: Int) {
+            bars = (0..<count).map { _ in CALayer() }
+            super.init(frame: .zero)
+            wantsLayer = true
+            for b in bars { b.backgroundColor = .white; layer?.addSublayer(b) }
+        }
+        required init?(coder: NSCoder) { nil }
+        override func hitTest(_ p: NSPoint) -> NSView? { nil }
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); wind() }
+        override func layout() { super.layout(); step(over: 0) }
+
+        /// Only ticks while there's something to show.
+        private func wind() {
+            clock?.invalidate()
+            clock = nil
+            step(over: on ? 0.1 : 0.45)
+            guard on, window != nil, !Motion.off else { return }
+            let every = Motion.saving ? 0.16 : 0.07
+            let c = Timer(timeInterval: every, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.step(over: every * 1.4) } }
+            c.tolerance = 0.01
+            RunLoop.main.add(c, forMode: .common)
+            clock = c
+        }
+
+        /// Sets where each bar should be, and leaves the getting there to macOS.
+        private func step(over seconds: Double) {
+            guard bounds.width > 0 else { return }
+            let real = SoundMeter.shared.bands, time = CACurrentMediaTime(), w = bounds.width / (Double(bars.count) * 1.8 - 0.8)
+            CATransaction.begin()
+            if seconds == 0 || Motion.off { CATransaction.setDisableActions(true) }
+            CATransaction.setAnimationDuration(seconds)
+            CATransaction.setAnimationTimingFunction(.init(name: on ? .linear : .easeOut))
+            for (i, b) in bars.enumerated() {
+                // the song itself, or a slow wave until we're allowed to hear it. paused, each is a dot
+                let wave = real.map { 0.12 + 0.88 * Double($0[min(4, i * 5 / bars.count)]) } ?? 0.42 + 0.18 * sin(time * 3 - Double(i) * 0.9)
+                b.cornerRadius = w / 2
+                b.position = CGPoint(x: Double(i) * w * 1.8 + w / 2, y: bounds.height / 2)
+                b.bounds = CGRect(x: 0, y: 0, width: w, height: on ? max(w, bounds.height * wave) : w)
             }
+            CATransaction.commit()
         }
     }
 }
@@ -689,12 +760,12 @@ struct Bars: View {
 // MARK: pages
 
 private struct HomePage: View {
-    let model: NotchModel, space: Namespace.ID
+    let model: NotchModel, flies: Bool
     private var song: NowPlaying { .shared }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            Button { Feedback.tap(); Notch.shared.hide() } label: { Cover(size: 122, space: space) }.buttonStyle(Press()).accessibilityLabel("make the notch small").shadow(color: .white.opacity(song.playing ? 0.12 : 0), radius: 16)
+            Button { Feedback.tap(); Notch.shared.hide() } label: { Cover(size: 122).opacity(flies ? 0 : 1) }.buttonStyle(Press()).accessibilityLabel("make the notch small").shadow(color: .white.opacity(song.playing && !flies ? 0.12 : 0), radius: 16)
             player.padding(.leading, 20).padding(.trailing, 26)
             if model.words { Words(limit: 38, size: 20, around: 1).frame(width: 348, height: 132) }
             else if Store.shared.prefs.notchCalendar { Week().frame(width: 196) }

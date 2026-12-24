@@ -107,10 +107,11 @@ final class SoundMeter: @unchecked Sendable {
         let across = max(1, Int(b.mNumberChannels)), frames = Int(b.mDataByteSize) / 4 / across, p = raw.assumingMemoryBound(to: Float.self)
         samples.reserveCapacity(size * 2 + frames)
         for i in 0..<frames { samples.append(across > 1 ? (p[i * across] + p[i * across + 1]) / 2 : p[i]) }
-        if samples.count > size * 4 { samples.removeFirst(samples.count - size * 2) }
+        if samples.count > size * 8 { samples.removeFirst(samples.count - size * 2) }
         while samples.count >= size {
             measure(Array(samples[0..<size]))
-            samples.removeFirst(size / 2)
+            // about as often as the bars are drawn
+            samples.removeFirst(min(samples.count, max(size, Int(rate / 24))))
         }
     }
 
@@ -128,9 +129,9 @@ final class SoundMeter: @unchecked Sendable {
             let from = max(1, Int(edges[n] / step)), to = min(half - 1, max(from + 1, Int(edges[n + 1] / step)))
             let loud = sqrt(vDSP.mean(power[from..<to])) / Float(size)
             // measured against the loudest it's been lately, so quiet songs move too
-            peaks[n] = max(loud, peaks[n] * 0.9985, 0.0004)
+            peaks[n] = max(loud, peaks[n] * 0.994, 0.0004)
             let to1 = pow(min(1, loud / peaks[n]), 0.75)
-            smooth[n] += (to1 - smooth[n]) * (to1 > smooth[n] ? 0.65 : 0.2)
+            smooth[n] += (to1 - smooth[n]) * (to1 > smooth[n] ? 0.8 : 0.5)
         }
         let quiet = vDSP.maximumMagnitude(s) == 0, now = smooth
         shelf.withLock { $0.bands = now; if !quiet { $0.heard = true } }

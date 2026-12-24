@@ -138,6 +138,7 @@ struct ExtraPanel: View {
                 switch extra {
                 case .weather: weather
                 case .claude: claude
+                case .batteries: if Stats.readBattery() != nil { CellPage(m: m) } else { list }
                 default: list
                 }
             }

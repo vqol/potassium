@@ -626,6 +626,9 @@ final class Launcher {
             })])
         }
 
+        let asked = Phrase.read(text).flatMap(phraseItem)
+        if let asked { out += sect("do it", [asked.item]) }
+
         let q = Fuzzy.fold(text)
         var scored: [(Double, Item)] = []
         for app in AppIndex.shared.apps where !prefs.hidden.contains(app.id) {
@@ -647,6 +650,8 @@ final class Launcher {
         for sn in prefs.snippets {
             if let s = rank("snippet:" + sn.id, [Fuzzy.fold(sn.name), Fuzzy.fold(sn.keyword)], q) { scored.append((s, snippetItem(sn))) }
         }
+        // not the same thing twice
+        if let asked { scored.removeAll { asked.instead.contains($0.1.id) } }
         scored.sort { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1.title < $1.1.title }
         // a clear winner pushes out the vague ones
         if let best = scored.first?.0, best >= 0.8 { scored.removeAll { $0.0 < 0.6 } }
@@ -737,6 +742,60 @@ final class Launcher {
                 return c.run(argument ?? "")
             }] + (self?.extras(c.id, c.title) ?? [])
         })
+    }
+
+    /// The row for something asked in plain words, and the commands it stands in for.
+    private func phraseItem(_ p: Phrase) -> (item: Item, instead: [String])? {
+        func row(_ title: String, _ sub: String, _ glyph: Glyph, _ verb: String, _ instead: [String], _ run: @escaping @MainActor () -> Outcome) -> (Item, [String]) {
+            (Item(id: "asked", title: title, sub: sub, kind: "command", picture: .glyph(glyph), actions: { [Action(id: "run", title: verb, glyph: .open, key: .enter, run: run)] }), instead.map { "command:" + $0 })
+        }
+        switch p {
+        case .timer(let s, let label):
+            let ends = Date().addingTimeInterval(s).formatted(date: .omitted, time: .shortened).lowercased()
+            return row("start a \(Self.span(s, joined: true)) timer", (label.isEmpty ? "" : label + "  ·  ") + "ends at \(ends)", .timer, "start timer", ["timer"]) {
+                Timers.shared.add(s, label.isEmpty ? "timer" : label)
+                Pops.say("timer set")
+                return .close
+            }
+        case .stopTimers:
+            let n = Timers.shared.all.count
+            return row(n == 1 ? "stop the timer" : "stop all timers", n == 0 ? "none running" : n == 1 ? Timers.shared.all[0].label : "\(n) running", .timer, "stop", ["timer"]) {
+                for t in Timers.shared.all { Timers.shared.remove(t.id) }
+                return .close
+            }
+        case .awake(let s):
+            return row(s.map { "keep your mac awake for \(Self.span($0, joined: false))" } ?? "keep your mac awake", s.map { "until " + Date().addingTimeInterval($0).formatted(date: .omitted, time: .shortened).lowercased() } ?? "until you switch it off", .coffee, "keep awake", ["awake", "awakefor"]) {
+                Awake.start(minutes: s.map { Int(($0 / 60).rounded()) })
+                HUD.show("staying awake")
+                return .close
+            }
+        case .sleepAgain:
+            return row("let your mac sleep again", Awake.on ? "staying awake now" : "nothing’s stopping it", .coffee, "switch off", ["awake", "awakefor"]) { Awake.stop(); HUD.show("your mac can sleep again"); return .close }
+        case .volume(let n):
+            return row("set the volume to \(n)%", System.volume.map { "\($0)% now" } ?? "", .sound, "set volume", ["volume"]) { Commands.find("command:volume")?.run("\(n)") ?? .close }
+        case .mute(let on):
+            return row(on ? "mute the sound" : "turn the sound back on", "", on ? .mute : .sound, on ? "mute" : "unmute", ["mute"]) { if !System.setMuted(on) { HUD.show("this output can't be muted", bad: true) }; return .close }
+        case .dark(let on):
+            return row(on ? "switch to dark mode" : "switch to light mode", System.isDark == on ? "already on" : "", on ? .moon : .sun, "switch", ["dark"]) { if !System.setDark(on) { HUD.show("macos said no", bad: true) }; return .close }
+        case .play(let on):
+            return row(on ? "play music" : "pause the music", NowPlaying.shared.title, .play, on ? "play" : "pause", ["play"]) { if NowPlaying.shared.playing != on { System.press(.play) }; return .close }
+        case .define(let w): return row("what “\(w)” means", "dictionary", .text, "look it up", ["dictionary"]) { .go(.dictionary(w)) }
+        case .download(let link):
+            guard prefs.downloads, let u = URL(string: link), let host = u.host else { return nil }
+            return row("download \(u.lastPathComponent.isEmpty || u.lastPathComponent == "/" ? host : u.lastPathComponent)", host, .tray, "download", ["downloads"]) { Loads.shared.add(u) ? .go(.loads) : .stay }
+        case .louder, .quieter, .command:
+            let id = switch p { case .louder: "command:volumeup"; case .quieter: "command:volumedown"; case .command(let c): c; default: "" }
+            guard let c = Commands.find(id), c.on(prefs) else { return nil }
+            var i = commandItem(c)
+            i.learns = false
+            return (i, [id])
+        }
+    }
+
+    /// "3 minute", "1 hour 30 minute", or "3 minutes" when it stands alone.
+    static func span(_ s: Double, joined: Bool) -> String {
+        let n = Int(s.rounded()), parts = [(n / 3600, "hour"), (n % 3600 / 60, "minute"), (n % 60, "second")].filter { $0.0 > 0 }
+        return parts.map { "\($0.0) \($0.1)" + (joined || $0.0 == 1 ? "" : "s") }.joined(separator: " ")
     }
 
     private func appItem(_ app: AppEntry) -> Item {

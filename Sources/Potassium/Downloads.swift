@@ -18,6 +18,9 @@ import SwiftUI
     private(set) var files: [File] = []
     private(set) var ticks: [Tick] = []
     private(set) var offer: Offer?
+    /// For the closed notch, which has no need to hear about every little bit that arrives.
+    private(set) var percent: Int?
+    private(set) var lead: String?
     /// When the last one stopped, so the picture can settle before it rests.
     private(set) var rested = Date.distantPast
     @ObservationIgnored private var tasks: [String: URLSessionDownloadTask] = [:]
@@ -184,10 +187,18 @@ import SwiftUI
         }
         ticks.append(Tick(t: now, by: by))
         ticks.removeAll { now.timeIntervalSince($0.t) > 45 }
+        sum()
         if active.isEmpty { clock?.invalidate(); clock = nil; rested = now; changed() }
     }
 
+    private func sum() {
+        let p = part.map { Int($0 * 100) }, l = active.first?.id
+        if p != percent { percent = p }
+        if l != lead { lead = l }
+    }
+
     private func changed() {
+        sum()
         if let d = try? JSONEncoder().encode(files.prefix(60).map { $0 }) { try? d.write(to: file, options: .atomic); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path) }
         Notch.shared.settle()
         Launcher.shared.loadsChanged()

@@ -32,51 +32,21 @@ enum Theme {
 }
 
 /// Quick and springy, unless you or macOS say otherwise.
-/// A spring that's led along by an ease in and out, so it never sets off with a jolt.
-struct Glide: CustomAnimation {
-    let lead: Double, response: Double, damping: Double
-    /// Where it is every 1/120 of a second, worked out once.
-    private let path: [Double]
-
-    static let open = Glide(lead: 0.58, response: 0.85, damping: 0.5)
-    static let shut = Glide(lead: 0.6, response: 0.4, damping: 1)
-    static let wing = Glide(lead: 0.42, response: 0.5, damping: 0.7)
-
-    init(lead: Double, response: Double, damping: Double) {
-        self.lead = lead; self.response = response; self.damping = damping
-        let w = 2 * Double.pi / response, dt = 1.0 / 960
-        var x = 0.0, v = 0.0, out = [0.0], last = 0
-        for i in 0..<Int(3 / dt) {
-            let u = min(1, Double(i) * dt / lead), goal = u * u * (3 - 2 * u)
-            v += (w * w * (goal - x) - 2 * damping * w * v) * dt
-            x += v * dt
-            if i % 8 == 7 { out.append(x); if abs(x - 1) > 0.001 { last = out.count } }
-        }
-        path = Array(out.prefix(last + 1)) + [1]
-    }
-
-    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
-        let at = max(0, time) * 120, i = Int(at)
-        guard i + 1 < path.count else { return nil }
-        return value.scaled(by: path[i] + (path[i + 1] - path[i]) * (at - Double(i)))
-    }
-    static func == (a: Glide, b: Glide) -> Bool { a.lead == b.lead && a.response == b.response && a.damping == b.damping }
-    func hash(into h: inout Hasher) { h.combine(lead); h.combine(response); h.combine(damping) }
-}
-
 @MainActor enum Motion {
     static var off: Bool { Store.shared.prefs.motion == 2 || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     static var snap: Animation? {
         if off { return nil }
         return Store.shared.prefs.motion == 1 ? .easeOut(duration: 0.12) : .spring(response: 0.28, dampingFraction: 0.78)
     }
+    /// Low Power Mode is on, so anything that moves by itself should do less.
+    static var saving: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
     static var springy: Bool { !off && Store.shared.prefs.motion == 0 }
-    /// The notch opening: leaves slowly, goes a tenth too far, and settles slowly.
-    static var jelly: Animation? { off ? nil : springy ? Animation(Glide.open) : .easeOut(duration: 0.22) }
-    static var shut: Animation? { off ? nil : springy ? Animation(Glide.shut) : .easeOut(duration: 0.2) }
-    /// The closed notch growing and shrinking around a song, a timer or a pop-up.
-    static var wing: Animation? { off ? nil : springy ? Animation(Glide.wing) : .easeOut(duration: 0.18) }
-    static var page: Animation? { off ? nil : springy ? .timingCurve(0.6, 0, 0.2, 1, duration: 0.6) : .easeOut(duration: 0.14) }
+    /// How quickly the notch moves. See Glide. It eases slowly whether the rest is springy or quick.
+    enum Pace { case open, shut, wing }
+    static func pace(_ p: Pace) -> Double { p == .open ? 12 : p == .shut ? 13 : 16 }
+    /// What's in the closed notch changing places.
+    static var wing: Animation? { off ? nil : .easeInOut(duration: 0.36) }
+    static var page: Animation? { off ? nil : .timingCurve(0.6, 0, 0.2, 1, duration: 0.6) }
     static var step: Animation? { off ? nil : .timingCurve(0.32, 0.72, 0, 1, duration: 0.45) }
     static func rise(_ delay: Double) -> Animation? { off ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.55).delay(delay) }
 }

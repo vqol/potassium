@@ -50,6 +50,8 @@ import SwiftUI
             case "extra": if let e = Extra(rawValue: v) { LauncherWindow.shared.show(.extra(e)) }
             case "number": try? "\(NSApp.windows.filter { $0.isVisible && $0.frame.minY < -3000 }.max { $0.frame.width < $1.frame.width }?.windowNumber ?? 0)".write(toFile: v, atomically: true, encoding: .utf8)
             // out.png,milliseconds after now: several pictures of something moving
+            case "slide": let q = v.components(separatedBy: "|"); if q.count == 2 { Notch.shared.record { try? $0.write(toFile: q[1], atomically: true, encoding: .utf8) }; q[0] == "shut" ? Notch.shared.hide() : Notch.shared.model.open ? Notch.shared.go(.init(rawValue: Int(q[0]) ?? 0) ?? .home) : Notch.shared.show(.init(rawValue: Int(q[0]) ?? 0) ?? .home) }
+            case "reel": for i in 0..<14 { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(20 + i * 75)) { snap(to: v + String(format: "%02d.png", i), NSApp.windows.first { $0.contentView is NotchHost }) } }
             case "film": for (i, at) in [15, 60, 110, 170, 260, 420].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(at)) { snap(to: v + "\(i).png") } }
             case "aipic": Task { await Snap.take(URL(filePath: v)) }
             case "wait": NowPlaying.shared.pretendWaiting()
@@ -119,7 +121,7 @@ import SwiftUI
         out += "bright \(Brightness.value ?? -1) volume \(System.volume ?? -1) muted \(System.isMuted ?? false)\n"
         out += "timings " + LauncherWindow.shared.timings.map { String(format: "%.1f", $0) }.joined(separator: " ") + "\n"
         let n = Notch.shared.model
-        out += "notch open \(n.open) page \(n.page) live \(n.live) words \(n.words) size \(n.left) \(n.right) \(n.height) middle \(n.middle) pointer \(NSEvent.mouseLocation)\n"
+        out += "notch open \(n.open) page \(n.page) live \(n.live) words \(n.words) size \(n.left) \(n.right) \(n.height) shown \(n.shown) wide \(n.wide) pointer \(NSEvent.mouseLocation)\n"
         out += "web \(MiniWeb.shared.url?.absoluteString ?? "-") '\(MiniWeb.shared.title)' loading \(MiniWeb.shared.loading) problem \(MiniWeb.shared.problem ?? "-")\n"
         out += "ai \(Asker.shared.provider.name) now \(AIModels.shared.current?.id ?? "nil") effort \(Asker.shared.effort) deep \(Asker.shared.deep) team \(Asker.shared.team) blind \(AIModels.shared.blind ?? "no") pics \(Asker.shared.pictures.count) chats \(Chats.shared.rows.count) models \(AIModels.shared.list(Asker.shared.provider).map(\.name))\n"
         func inks(_ v: NSView) -> [Ink] { (v as? Ink).map { [$0] } ?? v.subviews.flatMap(inks) }
