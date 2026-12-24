@@ -22,6 +22,8 @@ import SwiftUI
             case "tab": SettingsModel.shared.tab = Int(v) ?? 0
             case "notch": if v == "-1" { Notch.shared.hide() } else { Notch.shared.show(); Notch.shared.go(.init(rawValue: Int(v) ?? 0) ?? .home) }
             case "song": NowPlaying.shared.pretend(v == "words")
+            // points at the notch over and over, at random spots and moments, and writes down every miss
+            case "poke": let q = v.components(separatedBy: "|"); if q.count == 2 { Task { await poke(Int(q[0]) ?? 50, q[1]) } }
             case "cover": if let i = NSImage(contentsOf: URL(filePath: v)) { NowPlaying.shared.pretend(cover: i) }
             // timed words from a file, and how far into the song to be
             case "lrc": let q = v.components(separatedBy: "|"); if q.count == 2, let t = try? String(contentsOfFile: q[0], encoding: .utf8) { NowPlaying.shared.pretend(lrc: t, at: Double(q[1]) ?? 0) }
@@ -172,6 +174,27 @@ import SwiftUI
 
     private static var target: NSWindow? { NSApp.keyWindow ?? (Home.offScreen > 0 ? NSApp.windows.first { $0 is LauncherPanel && $0.isVisible } : nil) }
     private static let codes: [String: UInt16] = ["down": 125, "up": 126, "left": 123, "right": 124, "return": 36, "esc": 53, "tab": 48, "space": 49, "back": 51]
+    private static func poke(_ times: Int, _ file: String) async {
+        let n = Notch.shared, real = Notch.pointer
+        func rest(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+        var missed: [String] = [], stuck = 0
+        for i in 0..<times {
+            let r = n.reach, top = r.maxY - 20
+            let far = NSPoint(x: r.midX, y: r.minY - 400), spot = NSPoint(x: .random(in: r.minX + 2...r.maxX - 2), y: i % 2 == 0 ? top : .random(in: r.minY + 2...top))
+            Notch.pointer = { spot }
+            // every third time nobody says the pointer arrived, only that the shape changed
+            if i % 3 == 2 { n.pretendRoom = i % 2 == 0 ? 200 : 400; n.settle() } else { n.look() }
+            await rest(20); n.settle()
+            await rest(180)
+            if !n.model.open, n.isPointedAt { missed.append("\(i) \(Int(spot.x - r.midX)),\(Int(top - spot.y))") }
+            Notch.pointer = { far }
+            n.look()
+            await rest(i % 4 == 0 ? 190 : 420)
+            if n.model.open { stuck += 1 }
+        }
+        Notch.pointer = real
+        try? "\(times) tries, \(missed.count) missed, \(stuck) stuck open. \(missed.prefix(8))".write(toFile: file, atomically: true, encoding: .utf8)
+    }
     private static func press(_ s: String) {
         guard let w = target else { return }
         var mods: NSEvent.ModifierFlags = [], parts = s.split(separator: "+").map(String.init)

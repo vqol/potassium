@@ -256,8 +256,14 @@ import SwiftUI
     /// Where the pointer counts as being on it: where the shape is headed, not the clear part of the window.
     var reach: NSRect {
         guard let s = screen else { return .zero }
-        return NSRect(x: s.frame.midX - glide.to[0], y: s.frame.maxY - glide.to[2] - Self.away, width: glide.to[0] + glide.to[1], height: glide.to[2] + 1)
+        return NSRect(x: s.frame.midX - glide.to[0], y: s.frame.maxY - glide.to[2] - Self.away, width: glide.to[0] + glide.to[1], height: glide.to[2] + 20)
     }
+    /// The top row of the screen counts as above it, so the reach goes a little past the edge.
+    var isPointedAt: Bool { reach.contains(Self.pointer()) }
+    static var pointer: () -> NSPoint = { NSEvent.mouseLocation }
+    #if DEBUG
+    func look() { host?.look() }
+    #endif
     private func track() { host?.updateTrackingAreas() }
 
     /// From the notch to the first menu bar icon. Where the icons are needs no permission, only what's in them does.
@@ -297,7 +303,7 @@ import SwiftUI
         guard !model.asking || model.open else { return }
         guard !model.open, Store.shared.prefs.notchOpen == 0 else { return }
         // long enough that crossing the menu bar doesn't set it off
-        let w = DispatchWorkItem { [weak self] in self?.show() }
+        let w = DispatchWorkItem { [weak self] in if self?.isPointedAt == true { self?.show() } }
         opening?.cancel()
         opening = w
         model.near = true
@@ -325,8 +331,9 @@ import SwiftUI
         if model.near { model.near = false; settle() }
         shutting?.cancel()
         let w = DispatchWorkItem { [weak self] in
-            guard let self, !self.reach.contains(NSEvent.mouseLocation) else { return }
-            self.hide()
+            guard let self else { return }
+            // it came back
+            if self.isPointedAt { self.host?.look() } else { self.hide() }
         }
         shutting = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: w)
@@ -371,16 +378,34 @@ final class NotchHost: NSView {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
         guard let window else { return }
         let r = window.convertFromScreen(Notch.shared.reach).intersection(bounds)
-        addTrackingArea(NSTrackingArea(rect: r, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
-        // nobody says so when it shrinks away from under the pointer
-        if on, !r.contains(window.mouseLocationOutsideOfEventStream) { on = false; Notch.shared.hideSoon() }
+        guard trackingAreas.count != 1 || trackingAreas[0].rect != r else { return }
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: r, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways], owner: self))
+        // nobody says so when it grows or shrinks under a pointer that's keeping still
+        DispatchQueue.main.async { [weak self] in self?.look() }
     }
-    private var on = false
-    override func mouseEntered(with e: NSEvent) { on = true; Notch.shared.pointed() }
-    override func mouseExited(with e: NSEvent) { on = false; Notch.shared.hideSoon() }
+    private var on = false, watch: Timer?
+    override func mouseEntered(with e: NSEvent) { look() }
+    override func mouseExited(with e: NSEvent) { look() }
+    override func mouseMoved(with e: NSEvent) { look() }
+
+    /// Goes by where the pointer really is. Being told it came or went isn't reliable: the news is lost
+    /// whenever the shape changes at the same moment.
+    func look() {
+        let now = window != nil && Notch.shared.isPointedAt
+        guard now != on else { return }
+        on = now
+        watch?.invalidate(); watch = nil
+        if now {
+            let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] t in MainActor.assumeIsolated { if let self { self.look() } else { t.invalidate() } } }
+            t.tolerance = 0.05
+            RunLoop.main.add(t, forMode: .common)
+            watch = t
+            Notch.shared.pointed()
+        } else { Notch.shared.hideSoon() }
+    }
 
     /// One swipe turns one page.
     override func scrollWheel(with e: NSEvent) {
