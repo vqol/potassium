@@ -182,7 +182,7 @@ import SwiftUI
         fitting?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.frame(l, r, h) }
         fitting = w
-        if Motion.off { w.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w) }
+        if Motion.off { w.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w) }
     }
 
     /// From the notch to the first menu bar icon. Where the icons are needs no permission, only what's in them does.
@@ -378,8 +378,8 @@ private struct NotchBody<Inside: View>: View, @preconcurrency Animatable {
             if dt < 0.004, !still { return CGSize(width: x, height: y) }
             let far = dt > 0.1 || still
             // each side only moves half of what the width does
-            x = far ? 0 : min(30, abs(nw - w) / 2 / dt * 0.022)
-            y = far ? 0 : min(24, abs(nh - h) / dt * 0.022)
+            x = far ? 0 : min(30, abs(nw - w) / 2 / dt * 0.034)
+            y = far ? 0 : min(24, abs(nh - h) / dt * 0.034)
             if x < 0.8 { x = 0 }
             if y < 0.8 { y = 0 }
             w = nw; h = nh; at = now
@@ -433,7 +433,7 @@ private struct NotchView: View {
                       radius: model.open ? 36 : model.asking ? 26 : 11, flare: model.flare, inside: inside) { if !model.open, !model.asking { Notch.shared.show() } }
         } keyframes: { _ in
             KeyframeTrack {
-                LinearKeyframe(0, duration: 0.34)
+                LinearKeyframe(0, duration: 0.6)
                 CubicKeyframe(1, duration: 0.17)
                 CubicKeyframe(-0.5, duration: 0.18)
                 CubicKeyframe(0.22, duration: 0.18)
@@ -648,7 +648,7 @@ private extension AnyTransition {
     @MainActor static var soft: AnyTransition {
         if Motion.off { return .identity }
         let away = AnyTransition.modifier(active: Haze(blur: 9, scale: 0.92, x: 0, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1))
-        return .asymmetric(insertion: away.animation(.spring(response: 0.62, dampingFraction: 0.82).delay(0.12)), removal: away.animation(.easeOut(duration: 0.24)))
+        return .asymmetric(insertion: away.animation(.timingCurve(0.5, 0, 0.2, 1, duration: 0.7).delay(0.2)), removal: away.animation(.easeInOut(duration: 0.32)))
     }
     @MainActor static func turn(forward: Bool) -> AnyTransition {
         if Motion.off { return .identity }
