@@ -42,6 +42,13 @@ gh repo clone vqol/potassium && cd potassium && ./install.sh --here
 add `--plain` for text only.
 </details>
 
+<details>
+<summary>download a built app instead</summary>
+<br>
+
+every version is on the [releases page](https://github.com/vqol/potassium/releases/latest) as a zip. it isn't notarized by apple, so macos blocks it the first time: open it once, then allow it in system settings, privacy & security.
+</details>
+
 ## launcher
 
 one shortcut opens your apps, files, open windows and over 60 commands. it also understands plain sentences. that's worked out on your mac, without ai.
@@ -201,6 +208,8 @@ CONFIG=debug scripts/build.sh
 ```bash
 scripts/test.sh
 ```
+
+to release a new version, change the number in `VERSION` and push to `main`. [github actions](.github/workflows/release.yml) runs the tests, builds the app and publishes it.
 </details>
 
 <details>
