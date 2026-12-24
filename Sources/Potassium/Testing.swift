@@ -15,6 +15,8 @@ import SwiftUI
             case "dump": dump(to: v)
             case "say": if let a = Asks.shared.all.first?.ask { Asks.shared.answer(a, v == "yes") }
             case "hide": LauncherWindow.shared.hide()
+            // one letter at a time, like a person. | is return
+            case "slowly": for (i, c) in v.enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + 0.075 * Double(i) + (c == "|" ? 0.7 : 0)) { if c == "|" { press("return") } else { (target?.firstResponder as? NSTextInputClient)?.insertText(String(c), replacementRange: NSRange(location: NSNotFound, length: 0)) } } }
             case "rub": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.deleteBackward(_:))) }
             case "left": for _ in 0..<(Int(v) ?? 1) { target?.firstResponder?.doCommand(by: #selector(NSResponder.moveLeft(_:))) }
             case "tab": SettingsModel.shared.tab = Int(v) ?? 0
@@ -51,6 +53,8 @@ import SwiftUI
             case "number": try? "\(NSApp.windows.filter { $0.isVisible && $0.frame.minY < -3000 }.max { $0.frame.width < $1.frame.width }?.windowNumber ?? 0)".write(toFile: v, atomically: true, encoding: .utf8)
             // out.png,milliseconds after now: several pictures of something moving
             case "slide": let q = v.components(separatedBy: "|"); if q.count == 2 { Notch.shared.record { try? $0.write(toFile: q[1], atomically: true, encoding: .utf8) }; q[0] == "shut" ? Notch.shared.hide() : Notch.shared.model.open ? Notch.shared.go(.init(rawValue: Int(q[0]) ?? 0) ?? .home) : Notch.shared.show(.init(rawValue: Int(q[0]) ?? 0) ?? .home) }
+            // folder|pictures|milliseconds apart|notch or launcher: a little film, see-through behind
+            case "roll": let q = v.components(separatedBy: "|"); if q.count == 4 { roll(q[0], Int(q[1]) ?? 30, Double(q[2]) ?? 40, notch: q[3] == "notch", sky: q[3] == "sky") }
             case "reel": for i in 0..<14 { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(20 + i * 75)) { snap(to: v + String(format: "%02d.png", i), NSApp.windows.first { $0.contentView is NotchHost }) } }
             case "film": for (i, at) in [15, 60, 110, 170, 260, 420].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(at)) { snap(to: v + "\(i).png") } }
             case "aipic": Task { await Snap.take(URL(filePath: v)) }
@@ -84,6 +88,25 @@ import SwiftUI
         v.cacheDisplay(in: v.bounds, to: r)
         let i = NSImage(size: v.bounds.size, flipped: false) { b in NSColor(white: 0.45, alpha: 1).setFill(); b.fill(); r.draw(in: b); return true }
         if let t = i.tiffRepresentation, let b = NSBitmapImageRep(data: t) { try? b.representation(using: .png, properties: [:])?.write(to: URL(filePath: path)) }
+    }
+
+    /// Kept in memory until the end, as saving each one would slow it all down. times.txt says when each was taken.
+    private static func roll(_ folder: String, _ count: Int, _ every: Double, notch: Bool, sky: Bool) {
+        var kept: [(Double, NSBitmapImageRep)] = []
+        let began = CACurrentMediaTime()
+        let t = Timer(timeInterval: every / 1000, repeats: true) { t in
+            MainActor.assumeIsolated {
+                let w = notch ? NSApp.windows.first { $0.contentView is NotchHost } : NSApp.windows.first { $0 is LauncherPanel && $0.isVisible }
+                if let v = w?.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) { v.cacheDisplay(in: v.bounds, to: r); kept.append((CACurrentMediaTime() - began, r)) }
+                if sky { SkyView.stillAt += Float(every / 1000); Sky.shared.again() }
+                guard kept.count >= count || CACurrentMediaTime() - began > 40 else { return }
+                t.invalidate()
+                try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+                for (i, k) in kept.enumerated() { try? k.1.representation(using: .png, properties: [:])?.write(to: URL(filePath: folder + String(format: "/%04d.png", i))) }
+                try? kept.map { String(format: "%.4f", $0.0) }.joined(separator: "\n").write(toFile: folder + "/times.txt", atomically: true, encoding: .utf8)
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
     }
 
     private static func patch(_ edit: [String: Any]) {

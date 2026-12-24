@@ -17,7 +17,7 @@ struct SkyBehind: View {
         ZStack {
             SkyScene(look: look)
             #if DEBUG
-            if Home.offScreen > 0, let i = SkyView.still(look, CGSize(width: m.width, height: m.height)) { Image(decorative: i, scale: 2) }
+            if Home.offScreen > 0, Sky.shared.beat >= 0, let i = SkyView.still(look, CGSize(width: m.width, height: m.height)) { Image(decorative: i, scale: 2) }
             #endif
         }
         .opacity(shown ? 1 : 0).onAppear { withAnimation(Motion.off ? nil : .easeOut(duration: 0.6)) { shown = true } }

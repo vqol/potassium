@@ -471,7 +471,8 @@ private struct NotchView: View {
         let p = model.shown, page = min(1, max(0, (p - 0.12) / 0.4)), small = 1 - min(1, max(0, (p - 0.08) / 0.4))
         let flies = p > 0 && p < 1 && model.page == .home && (model.live == .music || model.live == .lyrics)
         return ZStack(alignment: .top) {
-            if p < 1 { closed(flies).opacity(small).blur(radius: (1 - small) * 5).allowsHitTesting(!model.open) }
+            // kept to the shape it's in. the page beside it is wider, and would drag it along
+            if p < 1 { closed(flies).frame(width: w).fixedSize(horizontal: true, vertical: false).opacity(small).blur(radius: (1 - small) * 5).allowsHitTesting(!model.open) }
             if model.open || p > 0 { pages(flies).scaleEffect(p < 1 ? min(1, w / max(model.wide, 1)) : 1, anchor: .top).opacity(page).blur(radius: (1 - page) * 5).allowsHitTesting(model.open) }
             // the small cover and the big one are the same thing moving
             if flies {

@@ -1,90 +1,250 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/eyes-dark.svg">
+  <img src="media/eyes-light.svg" width="150" alt="two sleepy eyes, blinking">
+</picture>
+
 # potassium
 
-one app that makes a mac nicer to use. free, native, no account.
+your mac but it's actually alive
 
-this is version 0.1: a launcher you open with one key, and its settings. the notch, clipboard history, lock screen, ai and extensions come later, and are marked "soon" inside the app.
+<img src="media/hero.jpg" alt="the notch playing a song, and the launcher with rain running down it">
 
-## install
+**press a key**
 
-needs macos 26 or later and a mac with apple silicon.
+<a href="#space"><img src="media/key-space.png" height="92" alt="space: the launcher"></a>
+<a href="#v"><img src="media/key-v.png" height="92" alt="v: the notch"></a>
+<a href="#cmd"><img src="media/key-cmd.png" height="92" alt="command: live pages"></a>
+<a href="#opt"><img src="media/key-opt.png" height="92" alt="option: get it"></a>
+<a href="#her"><img src="media/key-her.png" height="92" alt="her"></a>
+
+<sub>launcher · notch · live pages · get it · don't</sub>
+
+</div>
+
+<br>
+
+<h2 id="space">space</h2>
+
+press **⌥ space**. type like a normal person. it gets it.
+
+<a href="media/ask.mp4"><img src="media/ask.webp" alt="typing create a timer for 3 mins, then the timer running"></a>
+
+yeah it does money too
+
+<a href="media/sums.mp4"><img src="media/sums.webp" alt="typing 50 usd to gbp and getting the answer"></a>
+
+<sub>click any clip for the full video</sub>
+
+**ok so what's annoying you rn**
+
+<details>
+<summary>i keep burning my pasta</summary>
+<br>
+
+`10 minute pasta timer`
+
+it sits in your notch and shouts when it's done.
+</details>
+
+<details>
+<summary>my mac keeps falling asleep</summary>
+<br>
+
+`keep my mac awake for 2 hours`
+
+that's it. that's the feature.
+</details>
+
+<details>
+<summary>i copied something and lost it</summary>
+<br>
+
+`clipboard history`
+
+everything you copied is there. stuff from your password manager isn't.
+</details>
+
+<details>
+<summary>i need a terminal for like 4 seconds</summary>
+<br>
+
+`terminal`
+
+a real one, inside the launcher, with tabs. the tabs save.
+</details>
+
+<details>
+<summary>i don't know what a word means</summary>
+<br>
+
+`what does ephemeral mean`
+
+you never have to see the dictionary app again.
+</details>
+
+<details>
+<summary>this download is taking forever</summary>
+<br>
+
+paste the link in the launcher. watch it fill up. the percent sits in your notch while you do other stuff.
+</details>
+
+<details>
+<summary>i deleted an app but its junk is still here</summary>
+<br>
+
+`uninstall an app`
+
+it finds what the app left behind and bins that too.
+</details>
+
+<details>
+<summary>i have 4 different ai apps open</summary>
+<br>
+
+`ask ai`
+
+claude, chatgpt, gemini, ollama. one box. your claude code and codex chats are in there too.
+</details>
+
+<br>
+
+<h2 id="v">v</h2>
+
+for the void at the top of your screen. put your mouse on it.
+
+<a href="media/notch.mp4"><img src="media/notch.webp" alt="the notch opening into a player with lyrics, then a system overview, then closing"></a>
+
+music. lyrics word by word. files you drop on it. timers. how hot your mac is. mic mute.
+
+then it goes back to being a notch.
+
+<br>
+
+<h2 id="cmd">⌘</h2>
+
+pages that move for no reason. (the reason is it looks sick)
+
+**when it rains, it rains on the window**
+
+<a href="media/rain.mp4"><img src="media/rain.webp" alt="the weather page with rain running down the glass"></a>
+
+**when it charges, it fills up**
+
+<a href="media/charging.mp4"><img src="media/charging.webp" alt="the battery page, a tank with waves and bubbles in it"></a>
+
+<br>
+
+<h2 id="opt">⌥</h2>
+
+needs macos 26 and an apple silicon mac. it builds itself on your mac, takes a minute or two.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/vqol/potassium/main/install.sh | bash
-```
-
-it's always wise to read a script before you run it. to do that:
-
-```bash
-curl -fsSLO https://raw.githubusercontent.com/vqol/potassium/main/install.sh
+gh repo clone vqol/potassium
 ```
 
 ```bash
-less install.sh
+cd potassium && ./install.sh --here
 ```
 
-```bash
-bash install.sh
-```
+now press **⌥ space**.
 
-it checks your mac, offers to install apple's free developer tools if you don't have them, builds the latest release on your mac, and puts it in applications. it doesn't use sudo. run it again to update.
+<details>
+<summary>is it watching me</summary>
+<br>
 
-the first time, it makes a certificate called `potassium local signing` in your login keychain. it signs this app and nothing else. because the signature stays the same, macos remembers your permissions between updates.
+no. no account, no tracking, no server of mine.
 
-## what it does
+some stuff needs the internet to work, so here's all of it:
 
-press **⌥ space**. you can switch to ⌘ space, a double-tap of ⌘, or keys of your own.
+| what | who it talks to |
+|---|---|
+| lyrics (off until you turn them on) | lrclib gets the song name and artist |
+| weather | open-meteo gets your city |
+| words | dictionaryapi.dev gets the word |
+| money | the european central bank. your sum isn't sent |
+| ai | whichever ai you picked |
+| updates | github, once a day |
 
-- **apps**: open, new window, recent files, show in finder, quit, force quit
-- **files**: search by name or inside files, preview, browse with `~/`
-- **windows and menus**: switch to any window, run any menu command of the app you're in
-- **sums**: `15% of 240`, `5 ft in cm`, `50 usd to gbp`, `time in tokyo`, `days until 25 dec`
-- **emoji and symbols**: a picker, your own keywords, skin tones, and `:smile` in any app if you switch it on
-- **mac things**: lock, sleep, restart, volume, play and skip, dark mode, hidden files, eject, empty the bin
-- **the web**: type an address to open it, or send what you typed to a search
+plus anything you download, search or open yourself.
+</details>
 
-⌘K shows what else you can do with the selected thing. from there you can give it a short name, a shortcut of its own, or keep it on the home screen.
+<details>
+<summary>why does it want permissions</summary>
+<br>
 
-links work too: `potassium://run/command:emoji`, `potassium://open?q=hello`, `potassium://settings/shortcuts`.
-
-## permissions
-
-it asks for one only when something needs it, and says why.
+it only asks when you use something that needs one.
 
 | permission | what for |
 |---|---|
-| accessibility | switching windows, menu search, new window, typing emoji into apps, double-tap ⌘ |
-| automation | emptying the bin, skipping through a song, restart, shut down, log out |
-| files and folders | previews and browsing in desktop, documents and downloads |
+| accessibility | switching windows, typing into other apps |
+| automation | controlling your music, restart, emptying the bin |
+| files | finding your files |
+| audio | making the little bars move to your song. nothing is recorded |
+| calendar | your next event |
+| camera and mic | the mirror, and videos you take with it |
+| screen recording | showing the ai a bit of your screen |
+</details>
 
-## privacy
+<details>
+<summary>i wanna mess with the code</summary>
+<br>
 
-no account and no tracking. what you pick is remembered on your mac, to put it first next time. you can clear it in settings.
-
-two things use the network, and each has a switch:
-
-- **currency rates**, from the european central bank, only when you type a currency sum. the sum isn't sent.
-- **update check**, asks github for the latest version once a day.
-
-file search uses the index spotlight keeps. if you've switched that off, it looks through your folders instead, which is slower and only reads plain text files.
-
-## build it yourself
+swift. no xcode project, just apple's command line tools.
 
 ```bash
-./install.sh --here
+CONFIG=debug scripts/build.sh
 ```
 
-- `scripts/build.sh` makes `build/Potassium.app`. `CONFIG=debug scripts/build.sh` is quicker while you work on it.
-- `scripts/test.sh` runs the tests.
+```bash
+scripts/test.sh
+```
+</details>
 
-there's no xcode project. it's a swift package, and apple's command line tools are enough.
+<details>
+<summary>get it off my mac</summary>
+<br>
 
-## remove it
-
-quit it, then delete these:
+rude. quit it, then delete these:
 
 - `Potassium.app` in applications
 - `~/Library/Application Support/Potassium`
 - `~/Library/Preferences/com.vqol.potassium.plist`
-- the `potassium local signing` certificate, in keychain access
+- the `potassium local signing` certificate in keychain access
+</details>
 
-developed by [atmoss](https://github.com/vqol)
+<br>
+
+<h2 id="her">her</h2>
+
+<details>
+<summary>don't open this</summary>
+<br>
+<details>
+<summary>i said don't</summary>
+<br>
+<details>
+<summary>she's sleeping</summary>
+<br>
+<details>
+<summary>bro</summary>
+<br>
+<div align="center">
+<img src="media/her.png" width="240" alt="her, unimpressed">
+
+you woke her up.
+
+she's drawn by hand. she lives in the app. she's not impressed by you.
+</div>
+</details>
+</details>
+</details>
+</details>
+
+<br>
+
+<div align="center">
+<sub>the song in the clips is made up. the weather is too.<br>made by <a href="https://github.com/vqol">atmoss</a></sub>
+</div>

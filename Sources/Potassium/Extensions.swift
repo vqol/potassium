@@ -45,6 +45,12 @@ enum Ext: String, CaseIterable {
 
     var line: String { now?.line(Date()) { $0.formatted(date: .omitted, time: .shortened) } ?? problem ?? (looking ? "looking…" : "") }
 
+    #if DEBUG
+    /// Moves the still sky on, for a film.
+    private(set) var beat = 0
+    func again() { beat += 1 }
+    #endif
+
     func forget() { now = nil; problem = nil; at = .distantPast; place = nil }
 
     func fresh(force: Bool = false) {
