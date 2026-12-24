@@ -313,7 +313,7 @@ final class Launcher {
         var out: [Sect] = []
         if let u = copiedLink {
             let s = (u.host() ?? "") + (u.path().count > 1 ? u.path() : "")
-            out += sect("just copied", [Item(id: "link", title: "open link", sub: s, kind: "link", picture: .glyph(.link), actions: {
+            out += sect("just copied", [Item(id: "link", title: LinkFile.name(u) != nil && prefs.downloads ? "download it" : "open link", sub: s, kind: "link", picture: .glyph(LinkFile.name(u) != nil && prefs.downloads ? .tray : .link), actions: {
                 (LinkFile.name(u) != nil && Store.shared.prefs.downloads ? [Action(id: "get", title: "download it", glyph: .tray, key: .enter) { Loads.shared.add(u); return .go(.loads) }] : [])
                     + [Action(id: "open", title: "open link", glyph: .open, key: .enter) { NSWorkspace.outside?.open(u); return .close }, Self.peekAction(u)]
             })])
@@ -516,6 +516,10 @@ final class Launcher {
         }
         return sect("pinned", hits.filter(\.pinned).map(item)) + sect("copied", Array(hits.filter { !$0.pinned }.prefix(60)).map(item))
     }
+
+    #if DEBUG
+    func pretend(link: String) { copiedLink = URL(string: link); rebuild() }
+    #endif
 
     /// Only looks when the clipboard changed since last time, and only reads it if it holds a link.
     private func lookForLink() {

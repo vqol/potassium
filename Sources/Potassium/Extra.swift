@@ -79,6 +79,15 @@ import SwiftUI
         case .system: return []
         }
     }
+    /// Still finding out for the first time.
+    var waiting: Bool {
+        switch self {
+        case .weather: Sky.shared.now == nil && Sky.shared.looking
+        case .claude: ClaudeUsage.shared.limits.isEmpty && ClaudeUsage.shared.totals == nil && !ClaudeUsage.shared.missing
+        case .batteries: Charges.shared.all.isEmpty && Charges.shared.looking
+        case .next, .system: false
+        }
+    }
     static func tint(_ used: Int) -> Color { used >= 90 ? Theme.danger : used >= 70 ? Color(hex: 0xF5C042) : Theme.text }
 }
 
@@ -97,7 +106,11 @@ struct ExtraCard: View {
                     Group { if extra == .claude { AILogo(name: "claude", size: 15 * m.s) } else { Icon(extra.glyph, 15 * m.s) } }.frame(width: 16 * m.s)
                     Text(extra.name)
                 }
-                ForEach(Array(extra.lines.enumerated()), id: \.offset) { _, l in
+                if extra.waiting {
+                    ForEach(0..<(extra == .claude ? 2 : 1), id: \.self) { i in
+                        HStack { Bone(width: (i == 0 ? 120 : 90) * m.s, height: 10 * m.s); Spacer(); Bone(width: 44 * m.s, height: 10 * m.s) }.padding(.leading, 25 * m.s).frame(height: 16 * m.s)
+                    }
+                } else { ForEach(Array(extra.lines.enumerated()), id: \.offset) { _, l in
                     HStack(spacing: 9 * m.s) {
                         if let p = l.part { Ring(part: p, tint: l.tint, size: 14 * m.s).frame(width: 16 * m.s) } else { Color.clear.frame(width: 16 * m.s, height: 1) }
                         Text(l.name).lineLimit(1)
@@ -106,7 +119,7 @@ struct ExtraCard: View {
                         Text(l.value).foregroundStyle(l.tint)
                     }
                     .monospacedDigit()
-                }
+                } }
             }
         }
         .font(.system(size: 13 * m.s, weight: .medium)).padding(.horizontal, 12 * m.s).padding(.vertical, 11 * m.s)

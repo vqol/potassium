@@ -357,7 +357,8 @@ private struct ListView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 8 * m.s).padding(.bottom, 6 * m.s)
+        // the same gap above as between them, when something comes first
+        .padding(.horizontal, 8 * m.s).padding(.top, start > 0 ? 7 * m.s : 0).padding(.bottom, 6 * m.s)
     }
 
     /// Keeps the selected row clear of the bottom bar.

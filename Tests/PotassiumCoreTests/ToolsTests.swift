@@ -122,6 +122,8 @@ import Testing
     #expect(SkyLook(code: 80, day: true).cover < SkyLook(code: 61, day: true).cover)
 }
 
+@Test func knowsTestFiles() { #expect(LinkFile.name(URL(string: "https://proof.ovh.net/files/100Mb.dat")!) == "100Mb.dat") }
+
 @Test func arrangesTheLauncher() {
     let l = HomeLayout(["claude", "weather", "claude", "a+b+c", ""])
     #expect(l.rows == [["claude"], ["weather"], ["a", "b"], ["c"]] && HomeLayout(l.saved) == l)

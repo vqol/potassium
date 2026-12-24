@@ -2,7 +2,7 @@ import Foundation
 
 /// Works out if a link is a file to download, from the link alone. Nothing is contacted.
 public enum LinkFile {
-    static let kinds: Set<String> = ["zip", "dmg", "pkg", "iso", "rar", "7z", "gz", "tgz", "bz2", "xz", "zst", "tar", "xip", "ipsw", "img", "exe", "msi", "deb", "rpm", "appimage", "apk", "jar", "bin", "torrent",
+    static let kinds: Set<String> = ["zip", "dmg", "pkg", "iso", "rar", "7z", "gz", "tgz", "bz2", "xz", "zst", "tar", "xip", "ipsw", "img", "exe", "msi", "deb", "rpm", "appimage", "apk", "jar", "bin", "dat", "cab", "torrent",
         "mp4", "mov", "mkv", "avi", "webm", "m4v", "mp3", "wav", "flac", "aac", "m4a", "ogg", "aiff",
         "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "psd", "ai", "sketch", "blend", "stl", "obj", "fbx", "ttf", "otf", "woff2", "safetensors", "gguf", "onnx", "vsix", "crx", "mcpack", "rbxl"]
 
