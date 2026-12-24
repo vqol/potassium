@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/eyes-dark.svg">
-  <img src="media/eyes-light.svg" width="110" alt="potassium">
-</picture>
+<img src="media/logo.png" width="190" alt="potassium">
 
 # potassium
 
