@@ -73,6 +73,7 @@ import SwiftUI
             case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
             case "nclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.level.rawValue == Int(CGWindowLevelForKey(.mainMenuWindow)) + 3 }) }
             case "lclick": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p, NSApp.windows.first { $0 is Pane && $0.isVisible && $0.frame.height > 200 }) }
+            case "owns": try? Lock.shared.owns().write(toFile: v, atomically: true, encoding: .utf8)
             case "big": try? "\(Lock.shared.stage.big) \(Int(Lock.shared.stage.size.width)) \(Int(Lock.shared.stage.size.height))".write(toFile: v, atomically: true, encoding: .utf8)
             case "room": Notch.shared.pretendRoom = Double(v); Notch.shared.settle()
             case "link": Launcher.shared.pretend(link: v)

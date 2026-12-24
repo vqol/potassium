@@ -97,6 +97,13 @@ import SwiftUI
         withAnimation(Motion.off ? nil : .spring(response: 0.62, dampingFraction: 0.84)) { stage.big = to }
     }
     #if DEBUG
+    /// Which window macOS itself would give a click to, at the middle and near the corners of the big cover, and in empty space.
+    func owns() -> String {
+        guard let w = windows.last else { return "no window" }
+        let art = min(280, stage.size.height - 174), x = w.frame.midX, y = w.frame.minY + Lock.room + 158 + 16 + art / 2, d = art * 0.4
+        let all = [(0, 0), (-d, d), (d, d), (-d, -d), (d, -d), (400, 0)].map { NSWindow.windowNumber(at: .init(x: x + $0.0, y: y + $0.1), belowWindowWithWindowNumber: 0) == w.windowNumber }
+        return "\(stage.big) cover \(all.prefix(5).filter { $0 }.count)/5 empty \(all[5])"
+    }
     func note(_ lines: Int) { stage.pretend = lines; if locked { build() } }
     #endif
 
@@ -114,6 +121,9 @@ import SwiftUI
         stage.size = .init(width: wide, height: low - top)
         stage.widgetsAt = f.height * 0.395 - top
         add(LockScene(stage: stage), .init(x: f.midX - wide / 2, y: f.maxY - low - Self.room, width: wide, height: low - top + 2 * Self.room))
+        // with glass in a window, macos only gives it clicks that land on the glass, and the big cover isn't on any.
+        // saying so outright gets it every click. the window stops above the password box, so that still gets its own
+        windows.last?.ignoresMouseEvents = false
         raise()
     }
 
@@ -174,7 +184,7 @@ final class Pane: NSPanel {
 private extension View {
     @ViewBuilder func glassCard(_ radius: Double) -> some View {
         // glass doesn't show up in pictures, so a hidden test copy gets a plain card
-        if Home.offScreen > 0 { background(Color(white: 0.2), in: .rect(cornerRadius: radius, style: .continuous)) }
+        if Home.offScreen > 0, ProcessInfo.processInfo.environment["POTASSIUM_GLASS"] == nil { background(Color(white: 0.2), in: .rect(cornerRadius: radius, style: .continuous)) }
         else { shadow(color: .black.opacity(0.35), radius: 3, y: 1).glassEffect(.clear.tint(.black.opacity(0.38)).interactive(), in: .rect(cornerRadius: radius, style: .continuous)) }
     }
     /// Interactive glass: it swells and lights up when pressed. Apple's ready-made glass button greys its icon here.
