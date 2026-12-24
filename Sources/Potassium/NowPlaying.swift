@@ -246,9 +246,10 @@ import PotassiumCore
     func pretendWaiting() { clear(); fetching = true; finding = true; Notch.shared.settle() }
     func pretend(_ words: Bool) {
         fetching = false; finding = false
-        title = "a test song"; artist = "nobody"; playing = true; length = 198; position = 84; at = Date(); app = Self.music
+        title = "putthison"; artist = "bunii"; playing = true; length = 109.6; position = 34; at = Date(); app = Self.music
         art = NSImage(size: .init(width: 240, height: 240), flipped: false) { r in NSGradient(colors: [.systemIndigo, .systemPink, .systemOrange])!.draw(in: r, angle: 60); return true }
-        lyrics = words ? Lyrics(lrc: "[01:10.00]a made up first line that goes on\n[01:18.00]then another one\n[01:23.00]this is the line that is playing right now ok\n[03:00.00]and one to come\n[03:10.00]the last of them") : nil
+        // lines about the app, not the song's own words
+        lyrics = words ? Lyrics(lrc: "[00:20.00]the words light up\n[00:28.00]one at a time\n[00:33.00]your lyrics show up right here as it plays\n[01:20.00]click one to jump there\n[01:30.00]neat right") : nil
         Notch.shared.settle()
     }
     #endif

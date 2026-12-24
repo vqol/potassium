@@ -246,5 +246,5 @@ she's drawn by hand. she lives in the app. she's not impressed by you.
 <br>
 
 <div align="center">
-<sub>the song in the clips is made up. the weather is too.<br>made by <a href="https://github.com/vqol">atmoss</a></sub>
+<sub>the song is putthison by bunii, go listen. the cover and words on screen are stand-ins. the weather's fake too.<br>made by <a href="https://github.com/vqol">atmoss</a></sub>
 </div>
