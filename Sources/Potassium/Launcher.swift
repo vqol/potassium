@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import PotassiumCore
+import SwiftUI
 
 @MainActor @Observable
 final class Launcher {
@@ -35,6 +36,8 @@ final class Launcher {
     @ObservationIgnored private var windows: [Reach.Window] = []
     @ObservationIgnored private var menus: [Reach.MenuItem] = []
     @ObservationIgnored private var copiedLink: URL?
+    @ObservationIgnored private var ongoing: [String] = []
+    @ObservationIgnored private var jobClock: Timer?
     @ObservationIgnored var seenClip = NSPasteboard.general.changeCount
     @ObservationIgnored private(set) var front: NSRunningApplication?
     @ObservationIgnored let search = FileSearch()
@@ -59,6 +62,8 @@ final class Launcher {
     }
 
     func closed() {
+        jobClock?.invalidate()
+        jobClock = nil
         leave(.root)
         search.cancel()
         sheet = nil
@@ -128,7 +133,9 @@ final class Launcher {
         case .time: ScreenTime.shared.load()
         case .uninstall(let a?): Uninstall.shared.look(a)
         case .extra(let e): e.fresh()
-        case .root: Extra.allCases.filter { $0.shows(.home) }.forEach { $0.fresh() }
+        case .root:
+            watchJobs()
+            Extra.allCases.filter { $0.shows(.home) }.forEach { $0.fresh() }
         case .ai(let q):
             Task { await AIModels.shared.load() }
             if !q.isEmpty { query = ""; mode = .ai(""); Asker.fresh(); Asker.shared.ask(q) }
@@ -326,6 +333,9 @@ final class Launcher {
                  Action(id: "off", title: "take off the launcher", glyph: .close, key: .char("x", .control)) { e.show(.home, false); return .reload }]
             })
         })) }
+        let jobs = Job.all
+        ongoing = jobs.map(\.id)
+        out += sect("ongoing tasks", jobs.map(jobItem))
         if prefs.favouritesOn { out += sect("favourites", prefs.favourites.compactMap(item(id:))) }
         let skip = Set(prefs.favouritesOn ? prefs.favourites : [])
         var shown = skip
@@ -443,7 +453,56 @@ final class Launcher {
         return out + sect("going", rows(u.parts.dropFirst().filter(\.on))) + sect("staying, as they may belong to something else", rows(u.parts.dropFirst().filter { !$0.on }))
     }
 
-    func loadsChanged() { if mode == .loads { rebuild() } }
+    func loadsChanged() { if mode == .loads { rebuild() } else { lookAtJobs() } }
+
+    // MARK: ongoing tasks
+
+    /// Only looks while the first page is up. Rows draw their own progress, so this is just for ones that start or end.
+    private func watchJobs() {
+        guard jobClock == nil else { return }
+        let c = Timer(timeInterval: 0.6, repeats: true) { _ in MainActor.assumeIsolated { Launcher.shared.lookAtJobs() } }
+        c.tolerance = 0.2
+        RunLoop.main.add(c, forMode: .common)
+        jobClock = c
+    }
+
+    private func lookAtJobs() {
+        guard jobClock != nil, mode == .root, trimmed.isEmpty, Job.all.map(\.id) != ongoing else { return }
+        // whatever you were about to press stays the one you press
+        let on = current?.id
+        withAnimation(Motion.snap) { rebuild() }
+        if let i = rows.firstIndex(where: { $0.id == on }) { selected = i }
+    }
+
+    private func jobItem(_ j: Job) -> Item {
+        let stop = { (title: String, run: @escaping @MainActor () -> Void) in Action(id: "stop", title: title, glyph: .close, key: .char("x", .control), danger: true) { run(); return .reload } }
+        switch j {
+        case .load(let id):
+            let l = Loads.shared
+            return Item(id: j.id, title: l.files.first { $0.id == id }?.name ?? "download", picture: .glyph(.tray), job: j, actions: {
+                let paused = l.files.first { $0.id == id }?.state == .paused
+                return [Action(id: "open", title: "open downloads", glyph: .open, key: .enter) { .go(.loads) },
+                        Action(id: "pause", title: paused ? "carry on" : "pause", glyph: paused ? .play : .off, key: .char("p", .command)) { paused ? l.resume(id) : l.pause(id); return .reload },
+                        stop("cancel") { l.cancel(id) }]
+            })
+        case .chat(let a):
+            return Item(id: j.id, title: a.title, picture: .logo(a.turns.last?.provider.logo ?? a.provider.logo), job: j, actions: {
+                [Action(id: "open", title: "open chat", glyph: .open, key: .enter) { a.bring(); return .go(.ai("")) }, stop("stop") { a.halt() }]
+            })
+        case .timer(let id):
+            return Item(id: j.id, title: Timers.shared.all.first { $0.id == id }?.label ?? "timer", picture: .glyph(.timer), job: j, actions: {
+                [Action(id: "more", title: "add a minute", glyph: .plus, key: .enter) { Timers.shared.more(id, 60); return .stay }, stop("stop the timer") { Timers.shared.remove(id) }]
+            })
+        case .speed:
+            return Item(id: j.id, title: "internet speed", picture: .glyph(.gauge), job: j, actions: {
+                [Action(id: "open", title: "watch it", glyph: .open, key: .enter) { .go(.speed) }, stop("stop") { SpeedTest.shared.stop() }]
+            })
+        case .shell(let t):
+            return Item(id: j.id, title: t.name, picture: t.logo.map { .logo($0) } ?? .glyph(t.glyph), job: j, actions: {
+                [Action(id: "open", title: "open terminal", glyph: .open, key: .enter) { Terms.shared.pick(t); return .go(.terminal) }, stop("stop it") { t.send("\u{3}") }]
+            })
+        }
+    }
 
     private func loadSections() -> [Sect] {
         var out: [Sect] = []

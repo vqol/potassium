@@ -314,6 +314,7 @@ private struct ListView: View {
                             let at = starts[n] + i
                             Group {
                                 if let id = item.load { LoadRow(id: id, on: at == model.selected, m: m).padding(.horizontal, 6 * m.s) }
+                                else if let j = item.job { JobRow(job: j, on: at == model.selected, m: m) }
                                 else if let c = item.calc { CalcRow(answer: c, on: at == model.selected, m: m) }
                                 else { Row(item: item, on: at == model.selected, slim: model.isSplit, m: m) }
                             }

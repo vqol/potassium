@@ -150,15 +150,16 @@ import SwiftUI
             let wing: (Double, Double) = switch live {
             case .none: (0, 0)
             case .charging: (84, 74)
-            case .timer: (38, 62)
+            case .timer: (38, (Timers.shared.next?.end.timeIntervalSinceNow ?? 0) >= 3600 ? 76 : 62)
             case .music: (38, 42)
             case .lyrics: (72, model.lyric?.wing ?? 42)
             case .level: (28, 28)
             case .notice: (60, 60)
-            case .device: (120, 66)
+            case .device: (120, 78)
             case .ask: (130, 130)
             case .offer: (90, 90)
-            case .loads: (40, 56)
+            // wide enough for 100%, its ring and a gap before the notch
+            case .loads: (40, 78)
             case .muted: (38, 38)
             }
             l += wing.0
@@ -353,6 +354,73 @@ struct NotchShape: Shape {
 
 // MARK: what's in it
 
+/// The black shape and what's in it. It's told its size on every frame, so it knows how fast it's going and can blur to match.
+private struct NotchBody<Inside: View>: View, @preconcurrency Animatable {
+    var left: Double, right: Double, height: Double
+    /// Where it's heading. Once there, it's sharp.
+    let end: [Double]
+    let wide: Double, deep: Double, middle: Double, radius: Double, flare: Double
+    let inside: Inside
+    let tap: () -> Void
+    @State private var pace = Pace()
+
+    var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
+        get { .init(left, .init(right, height)) }
+        set { left = newValue.first; right = newValue.second.first; height = newValue.second.second }
+    }
+
+    /// How far it travels while a camera's shutter would be open.
+    @MainActor private final class Pace {
+        var w = 0.0, h = 0.0, at = 0.0, x = 0.0, y = 0.0
+        func step(_ nw: Double, _ nh: Double, still: Bool) -> CGSize {
+            let now = CACurrentMediaTime(), dt = now - at
+            // asked twice in one frame
+            if dt < 0.004, !still { return CGSize(width: x, height: y) }
+            let far = dt > 0.1 || still
+            // each side only moves half of what the width does
+            x = far ? 0 : min(30, abs(nw - w) / 2 / dt * 0.022)
+            y = far ? 0 : min(24, abs(nh - h) / dt * 0.022)
+            if x < 0.8 { x = 0 }
+            if y < 0.8 { y = 0 }
+            w = nw; h = nh; at = now
+            return CGSize(width: x, height: y)
+        }
+    }
+
+    var body: some View {
+        let w = max(0, left + right + wide), h = max(0, height + deep)
+        let still = Motion.off || (wide == 0 && deep == 0 && zip([left, right, height], end).allSatisfy { abs($0 - $1) < 0.01 })
+        let go = pace.step(w, h, still: still), shape = NotchShape(radius: radius, flare: flare)
+        Color.black
+            .overlay(alignment: .top) { inside.modifier(Smear(x: go.width * 0.22, y: go.height * 0.22)) }
+            .frame(width: w, height: h)
+            // everything lives inside the black, also while it moves
+            .clipShape(shape).contentShape(shape)
+            // the edge itself leaves a trail
+            .background(alignment: .top) {
+                ZStack(alignment: .top) {
+                    ForEach(1..<7) { i in
+                        let f = Double(i) / 6
+                        shape.fill(.black).frame(width: w + go.width * f, height: h + go.height * f * 0.5).opacity(go == .zero ? 0 : 0.26)
+                    }
+                }
+                .frame(width: w, height: h, alignment: .top).allowsHitTesting(false)
+            }
+            .onTapGesture(perform: tap)
+            .offset(x: middle - left - wide / 2)
+    }
+}
+
+/// Blur in the direction something moves: squashed, blurred, then stretched back out.
+struct Smear: ViewModifier, @preconcurrency Animatable {
+    var x: Double, y: Double
+    var animatableData: AnimatablePair<Double, Double> { get { .init(x, y) } set { x = newValue.first; y = newValue.second } }
+    func body(content: Content) -> some View {
+        let r = max(min(x, y), max(x, y) / 6), kx = r > 0.05 ? max(1, x / r) : 1, ky = r > 0.05 ? max(1, y / r) : 1
+        content.scaleEffect(x: 1 / kx, y: 1 / ky).blur(radius: r > 0.05 ? r : 0).scaleEffect(x: kx, y: ky)
+    }
+}
+
 private struct NotchView: View {
     let model: NotchModel
     @Namespace private var space
@@ -361,14 +429,8 @@ private struct NotchView: View {
         // after it lands shut it wobbles by a tenth: out and thin, then in and deep
         KeyframeAnimator(initialValue: 0.0, trigger: model.landings) { wobble in
             let wide = wobble * 0.1 * model.notch.width, deep = -wobble * 0.1 * model.notch.height
-            let shape = NotchShape(radius: model.open ? 36 : model.asking ? 26 : 11, flare: model.flare)
-            Color.black
-                .overlay(alignment: .top) { inside }
-                .frame(width: max(0, model.left + model.right + wide), height: max(0, model.height + deep))
-                // everything lives inside the black, also while it moves
-                .clipShape(shape).contentShape(shape)
-                .onTapGesture { if !model.open, !model.asking { Notch.shared.show() } }
-                .offset(x: model.middle - model.left - wide / 2)
+            NotchBody(left: model.left, right: model.right, height: model.height, end: [model.left, model.right, model.height], wide: wide, deep: deep, middle: model.middle,
+                      radius: model.open ? 36 : model.asking ? 26 : 11, flare: model.flare, inside: inside) { if !model.open, !model.asking { Notch.shared.show() } }
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(0, duration: 0.34)
@@ -590,7 +652,8 @@ private extension AnyTransition {
     }
     @MainActor static func turn(forward: Bool) -> AnyTransition {
         if Motion.off { return .identity }
-        func side(_ x: Double) -> AnyTransition { .modifier(active: Haze(blur: 7, scale: 0.98, x: x, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1)) }
+        // smeared sideways, the way it's going
+        func side(_ x: Double) -> AnyTransition { .modifier(active: Haze(blur: 0, scale: 0.98, x: x, fade: 0), identity: Haze(blur: 0, scale: 1, x: 0, fade: 1)).combined(with: .modifier(active: Smear(x: 10, y: 0.8), identity: Smear(x: 0, y: 0))) }
         return .asymmetric(insertion: side(forward ? 46 : -46), removal: side(forward ? -46 : 46))
     }
 }
@@ -752,15 +815,16 @@ private struct Week: View {
 
 private struct ShelfPage: View {
     private var shelf: Shelf { .shared }
+    private var going: [String] { Store.shared.prefs.downloadsNotch ? Loads.shared.files.filter { $0.state == .going || $0.state == .waiting || $0.state == .paused }.map(\.id) : [] }
 
     var body: some View {
         HStack(spacing: 14) {
-            if shelf.files.isEmpty {
+            if shelf.files.isEmpty, going.isEmpty {
                 VStack(spacing: 7) { Icon(.tray, 22).foregroundStyle(Theme.faint); Text("drop files here to keep them close").font(.system(size: 12.5)).foregroundStyle(Theme.dim) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).overlay(dashes)
             } else {
-                ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(shelf.files, id: \.self) { file($0) } }.frame(maxHeight: .infinity) }.scrollIndicators(.never)
-                Button { Feedback.tap(); shelf.clear() } label: { Text("clear").font(.system(size: 11.5)).foregroundStyle(Theme.dim).padding(6).contentShape(.rect) }.buttonStyle(.plain)
+                ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(going, id: \.self) { ShelfLoad(id: $0) }; ForEach(shelf.files, id: \.self) { file($0) } }.frame(maxHeight: .infinity) }.scrollIndicators(.never)
+                if !shelf.files.isEmpty { Button { Feedback.tap(); shelf.clear() } label: { Text("clear").font(.system(size: 11.5)).foregroundStyle(Theme.dim).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
             }
             Button { Feedback.tap(); shelf.airdrop() } label: {
                 VStack(spacing: 7) { Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 21)); Text("airdrop").font(.system(size: 11.5)).foregroundStyle(Theme.dim) }

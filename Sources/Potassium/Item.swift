@@ -17,6 +17,8 @@ struct Item: Identifiable {
     var load: String?
     /// An extension you keep on the first page.
     var extra: Extra?
+    /// Something going on right now.
+    var job: Job?
     var learns = false
     var tab: (@MainActor () -> Void)?
     var actions: @MainActor () -> [Action] = { [] }

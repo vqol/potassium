@@ -45,7 +45,7 @@ import Observation
 
 @MainActor @Observable final class Timers {
     static let shared = Timers()
-    struct Running: Identifiable { let id = UUID(); let label: String; let end: Date; let length: Double }
+    struct Running: Identifiable { var id = UUID(); let label: String; let end: Date; let length: Double }
     private(set) var all: [Running] = []
     @ObservationIgnored private var clocks: [UUID: Timer] = [:]
     var next: Running? { all.min { $0.end < $1.end } }
@@ -53,15 +53,28 @@ import Observation
     func add(_ seconds: Double, _ label: String) {
         let r = Running(label: label, end: Date().addingTimeInterval(seconds), length: seconds)
         all.append(r)
-        clocks[r.id] = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in
+        wind(r)
+        Notch.shared.settle()
+    }
+
+    /// The same timer, with longer to go.
+    func more(_ id: UUID, _ seconds: Double) {
+        guard let i = all.firstIndex(where: { $0.id == id }) else { return }
+        all[i] = Running(id: id, label: all[i].label, end: all[i].end.addingTimeInterval(seconds), length: all[i].length + seconds)
+        wind(all[i])
+        Notch.shared.settle()
+    }
+
+    private func wind(_ r: Running) {
+        clocks[r.id]?.invalidate()
+        clocks[r.id] = Timer.scheduledTimer(withTimeInterval: max(0, r.end.timeIntervalSinceNow), repeats: false) { _ in
             MainActor.assumeIsolated {
                 Timers.shared.remove(r.id)
                 NSSound(named: "Glass")?.play()
-                Pops.say("\(label): time's up")
+                Pops.say("\(r.label): time's up")
                 Feedback.done()
             }
         }
-        Notch.shared.settle()
     }
 
     func remove(_ id: UUID) {
@@ -117,6 +130,8 @@ import Observation
     private(set) var files: [URL] = []
 
     func add(_ new: [URL]) { for u in new where !files.contains(u) { files.append(u) }; Feedback.done() }
+    /// A finished download. It has already made its own noise.
+    func land(_ u: URL) { if !files.contains(u) { files.insert(u, at: 0) } }
     func remove(_ u: URL) { files.removeAll { $0 == u } }
     func clear() { files = [] }
     func tidy() { files.removeAll { !FileManager.default.fileExists(atPath: $0.path) } }

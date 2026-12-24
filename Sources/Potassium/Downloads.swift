@@ -218,6 +218,8 @@ import SwiftUI
             tasks[id] = nil
             let size = ((try? FileManager.default.attributesOfItem(atPath: to.path))?[.size] as? NSNumber)?.int64Value ?? f.got
             withAnimation(Motion.snap) { set(id) { $0.state = .done; $0.name = to.lastPathComponent; $0.path = to.path; $0.got = size; $0.total = size; $0.at = Date() } }
+            // takes the place of its own progress on the shelf, ready to drag out
+            if Notch.shared.isUp, Store.shared.prefs.downloadsNotch { withAnimation(Motion.snap) { Shelf.shared.land(to) } }
             changed()
             Feedback.done()
             if !(LauncherWindow.shared.isOpen && Launcher.shared.mode == .loads) { Pops.say("\(to.lastPathComponent) is here") }
@@ -428,10 +430,7 @@ struct LoadRow: View {
         }
     }
 
-    private func small(_ g: Glyph, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { (name == "pause" ? AnyView(Image(systemName: "pause.fill").font(.system(size: 12 * m.s))) : AnyView(Icon(g, 14 * m.s))).foregroundStyle(Theme.dim).frame(width: 28 * m.s, height: 28 * m.s).contentShape(.rect) }
-            .buttonStyle(Hover(radius: 8)).help(name).accessibilityLabel(name)
-    }
+    private func small(_ g: Glyph, _ name: String, _ act: @escaping () -> Void) -> some View { SmallButton(glyph: g, name: name, m: m, act: act) }
 }
 
 /// Under the notch, when you copy a link to a file.
