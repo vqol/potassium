@@ -1,10 +1,12 @@
 <div align="center">
 
-<img src="media/logo.png" width="190" alt="potassium">
+<img src="media/logo.png" width="190" alt="potasa, the face of potassium">
 
 # potassium
 
-a launcher, a notch and a lock screen for your mac, in one native app.
+**potasa runs your mac now.**
+
+a launcher, a notch and a lock screen, in one native app.
 
 [install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [store](#store) · [wallpapers](#wallpapers) · [privacy](#privacy)
 
@@ -264,15 +266,15 @@ quit potassium, then delete:
 <summary>i said don't</summary>
 <br>
 <details>
-<summary>she's sleeping</summary>
+<summary>potasa's sleeping</summary>
 <br>
 <details>
 <summary>bro</summary>
 <br>
 <div align="center">
-<img src="media/her.png" width="240" alt="her, unimpressed">
+<img src="media/her.png" width="240" alt="potasa, unimpressed">
 
-you woke her up.
+you woke potasa up.
 
 she lives in the app. she's not impressed by you.
 </div>

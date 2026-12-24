@@ -108,7 +108,7 @@ struct CustomisePage: View {
 
     @ViewBuilder private var general: some View {
         line("accent") { Accents() }
-        line("menu bar icon") { Segments("menu bar icon", ["her", "dot", "hidden"], \.menuIcon) }
+        line("menu bar icon") { Segments("menu bar icon", ["potasa", "dot", "hidden"], \.menuIcon) }
         line("app icon") { Segments("app icon", ["dark", "light"], \.appIcon) }
         line("animations") { Segments("animations", ["springy", "quick", "off"], \.motion) }
         line("open at login") {
@@ -138,7 +138,7 @@ struct CustomisePage: View {
         line("favourites") { Toggle2("favourites", \.favouritesOn, small: true) }
         line("suggestions") { Toggle2("suggestions", \.suggestionsOn, small: true) }
         line("bottom bar") { Toggle2("bottom bar", \.bottomBar, small: true) }
-        line("her in the search bar", last: true) { Toggle2("her in the search bar", \.her, small: true) }
+        line("potasa in the search bar", last: true) { Toggle2("potasa in the search bar", \.her, small: true) }
     }
 
     @ViewBuilder private var notch: some View {
