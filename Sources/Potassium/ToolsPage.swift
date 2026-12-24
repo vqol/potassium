@@ -50,7 +50,9 @@ struct ToolsPage: View {
 /// Drag the number to set it, press to start.
 private struct TimerCard: View {
     @AppStorage("notchTimer") private var minutes = 25
-    @State private var from: Int?
+    /// Where the drum is, between the minutes too.
+    @State private var at: Double?
+    @State private var from: Double?
 
     var body: some View {
         Group {
@@ -62,13 +64,13 @@ private struct TimerCard: View {
     }
 
     private var setting: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(minutes)").font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit().contentTransition(.numericText(value: Double(minutes)))
                 Text("min").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.dim)
             }
-            .frame(maxWidth: .infinity).frame(height: 44)
-            Dial(minutes: minutes).frame(height: 14).padding(.horizontal, 16)
+            .frame(maxWidth: .infinity).frame(height: 38)
+            Dial(at: at ?? Double(minutes)).frame(height: 24).padding(.horizontal, 14)
             Button { Timers.shared.add(Double(minutes) * 60, "timer"); Feedback.done() } label: {
                 Text("start").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.onAccent).frame(width: 92, height: 27).background(Theme.accent, in: .capsule)
             }
@@ -76,14 +78,29 @@ private struct TimerCard: View {
         }
         .frame(maxHeight: .infinity).contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 3).onChanged { g in
-            let start = from ?? minutes
+            let start = from ?? at ?? Double(minutes)
             from = start
-            let to = min(180, max(1, start + Int(g.translation.width / 5)))
-            if to != minutes { withAnimation(Motion.snap) { minutes = to }; to == 1 || to == 180 ? Feedback.tap() : Feedback.tick() }
-        }.onEnded { _ in from = nil })
+            // it follows your finger, and drags at the ends
+            let to = start - g.translation.width / Dial.step
+            turn(to < 1 ? 1 - (1 - to) * 0.25 : to > 180 ? 180 + (to - 180) * 0.25 : to)
+        }.onEnded { g in
+            let to = min(180, max(1, ((from ?? Double(minutes)) - g.predictedEndTranslation.width / Dial.step).rounded()))
+            from = nil
+            // a flick keeps it rolling, and it always stops on a minute
+            withAnimation(Motion.off ? nil : .spring(response: 0.6, dampingFraction: 0.86)) { at = to; minutes = Int(to) }
+            Feedback.done()
+        })
         .help("drag to change it")
         .accessibilityElement(children: .contain)
-        .accessibilityAdjustableAction { d in minutes = min(180, max(1, minutes + (d == .increment ? 1 : -1))) }
+        .accessibilityAdjustableAction { d in minutes = min(180, max(1, minutes + (d == .increment ? 1 : -1))); at = Double(minutes) }
+    }
+
+    private func turn(_ to: Double) {
+        at = to
+        let n = min(180, max(1, Int(to.rounded())))
+        guard n != minutes else { return }
+        withAnimation(Motion.snap) { minutes = n }
+        n == 1 || n == 180 ? Feedback.tap() : Feedback.tick()
     }
 
     private func running(_ t: Timers.Running) -> some View {
@@ -109,22 +126,39 @@ private struct TimerCard: View {
     }
 }
 
-/// Marks that slide past under the number.
+/// A drum on its side with a mark for every minute. They curve away, bunch up and darken towards the ends.
 private struct Dial: View, Animatable {
     var at: Double
-    init(minutes: Int) { at = Double(minutes) }
     nonisolated var animatableData: Double { get { at } set { at = newValue } }
+    /// How far your finger moves for one minute, which is how far the front of the drum does.
+    static let step = 10.0
 
     var body: some View {
         Canvas { c, size in
-            for i in Int(at) - 16...Int(at) + 17 where (0...180).contains(i) {
-                let x = size.width / 2 + (Double(i) - at) * 7, off = abs(x - size.width / 2) / (size.width / 2)
-                guard off < 1 else { continue }
-                let tall = i % 5 == 0
-                c.fill(Path(roundedRect: .init(x: x - 0.75, y: tall ? 1 : 4, width: 1.5, height: tall ? 12 : 6), cornerRadius: 0.75), with: .color(.white.opacity((1 - off) * (tall ? 0.75 : 0.35))))
+            let r = size.width / 2, h = size.height, turn = Self.step / r
+            // the ends of a drum seen from the front are a little shorter than its middle
+            func half(_ x: Double) -> Double { let f = (x - r) / r; return h / 2 * (0.7 + 0.3 * (max(0, 1 - f * f)).squareRoot()) }
+            var drum = Path()
+            drum.move(to: .init(x: 0, y: h / 2 - half(0)))
+            for i in 0...40 { let x = size.width * Double(i) / 40; drum.addLine(to: .init(x: x, y: h / 2 - half(x))) }
+            for i in (0...40).reversed() { let x = size.width * Double(i) / 40; drum.addLine(to: .init(x: x, y: h / 2 + half(x))) }
+            drum.closeSubpath()
+            c.clip(to: drum)
+            let whole = CGRect(origin: .zero, size: size)
+            c.fill(Path(whole), with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0x08080A), location: 0), .init(color: Color(hex: 0x26262B), location: 0.22), .init(color: Color(hex: 0x45454D), location: 0.5), .init(color: Color(hex: 0x26262B), location: 0.78), .init(color: Color(hex: 0x08080A), location: 1)]), startPoint: .zero, endPoint: .init(x: size.width, y: 0)))
+            for i in Int(at.rounded(.down)) - 14...Int(at.rounded(.up)) + 14 where (0...180).contains(i) {
+                let a = (Double(i) - at) * turn
+                guard abs(a) < .pi / 2 - 0.04 else { continue }
+                let face = cos(a), x = r + sin(a) * r, five = i % 5 == 0, tall = half(x) * 2 * (five ? 0.66 : 0.36), w = max(0.5, (five ? 2.4 : 1.7) * face)
+                let light = pow(face, 1.3) * (five ? 1 : 0.55)
+                // cut into the drum: a dark edge on one side, light on the other
+                c.fill(Path(roundedRect: .init(x: x - w / 2 + 0.8 * face, y: h / 2 - tall / 2, width: w, height: tall), cornerRadius: w / 2), with: .color(.black.opacity(0.55 * face)))
+                c.fill(Path(roundedRect: .init(x: x - w / 2, y: h / 2 - tall / 2, width: w, height: tall), cornerRadius: w / 2), with: .color(.white.opacity(light)))
             }
+            // round from top to bottom as well
+            c.fill(Path(whole), with: .linearGradient(Gradient(stops: [.init(color: .white.opacity(0.16), location: 0), .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.7), .init(color: .black.opacity(0.5), location: 1)]), startPoint: .zero, endPoint: .init(x: 0, y: h)))
         }
-        .overlay { Capsule().fill(Theme.accent).frame(width: 2.5, height: 14) }
+        .overlay { Capsule().fill(Theme.accent).frame(width: 3, height: 24).shadow(color: .black.opacity(0.6), radius: 2, x: 1) }
         .accessibilityHidden(true)
     }
 }

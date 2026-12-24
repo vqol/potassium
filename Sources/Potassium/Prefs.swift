@@ -93,6 +93,28 @@ struct Prefs: Codable, Equatable {
         Quicklink(id: "gh-repo", name: "github search", link: "https://github.com/search?q={query}"),
     ]
     var snippets: [Snippet] = [Snippet(id: "today", name: "today's date", keyword: "date", text: "{date}")]
+    // everyday things. off means not loaded.
+    var notes = true
+    var notesPin = true
+    var downloads = true
+    var downloadsOffer = true   // notices a copied link to a file
+    var downloadsNotch = true
+    var downloadsFolder = ""    // empty is your downloads folder
+    var mirror = true
+    var mirrorCamera = ""       // empty lets macos pick
+    var mirrorFlip = true
+    var mirrorVideo = false
+    var mirrorSound = false
+    var mirrorSize = 1
+    var mirrorFolder = ""
+    var micButton = true
+    var uninstaller = true
+    var screenTime = false
+    var timeApple = false       // reads apple's own record as well
+    var timeBreak = 0           // off, 30, 60, 90 minutes
+    var timeDay = 0             // off, 2, 4, 6, 8 hours
+    var timeLimits: [String: Int] = [:]     // app to minutes a day
+    var homeAll = false         // every app and command on the home page
     var effect = 0              // none, then the moving backgrounds
     var effectAmount = 0.5
 }
@@ -158,4 +180,10 @@ enum Home {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return u
     }()
+}
+
+import AppKit
+extension NSWorkspace {
+    /// For opening things in other apps. A hidden test copy gets nothing, so it can't put a window on anyone's screen.
+    static var outside: NSWorkspace? { Home.offScreen > 0 ? nil : .shared }
 }

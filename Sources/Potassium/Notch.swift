@@ -11,8 +11,9 @@ import SwiftUI
         @MainActor static var shown: [Page] { allCases.filter { $0 != .glance || Ext.any([.weather, .claude, .batteries]) } }
     }
     /// The small thing beside the closed notch.
-    enum Live { case none, charging, timer, music, lyrics, level, device, notice, ask }
+    enum Live { case none, charging, timer, music, lyrics, level, device, notice, ask, offer, loads, muted }
 
+    var asking: Bool { live == .ask || live == .offer }
     var open = false
     var page = Page.home
     var live = Live.none
@@ -116,13 +117,16 @@ import SwiftUI
         let p = Store.shared.prefs, song = NowPlaying.shared
         var live: NotchModel.Live = Power.shared.justPlugged && p.notchCharging ? .charging
             : Timers.shared.next != nil && p.notchTimers ? .timer
-            : !song.title.isEmpty && p.notchMusic ? (p.lyrics && song.lyrics?.lines.isEmpty == false ? .lyrics : .music) : .none
+            : !Loads.shared.active.isEmpty && p.downloadsNotch ? .loads
+            : !song.title.isEmpty && p.notchMusic ? (p.lyrics && song.lyrics?.lines.isEmpty == false ? .lyrics : .music)
+            : Mic.shared.muted ? .muted : .none
         switch Pops.shared.now {
         case .volume, .brightness: live = .level
         case .device: live = .device
         case .notice: live = .notice
         case nil: break
         }
+        if Loads.shared.offer != nil { live = .offer }
         if Asks.shared.up != nil { live = .ask }
         if live != model.live { withAnimation(Motion.wing) { model.live = live } }
         let half = model.notch.width / 2, flare = model.flare
@@ -142,11 +146,15 @@ import SwiftUI
             case .notice: (60, 60)
             case .device: (120, 66)
             case .ask: (130, 130)
+            case .offer: (90, 90)
+            case .loads: (40, 56)
+            case .muted: (38, 38)
             }
             l += wing.0
             r += wing.1
             if live == .level || live == .notice { h += 36 }
             if live == .ask { h += NotchAsk.height }
+            if live == .offer { h += NotchOffer.height }
             // with no notch there's nothing to sit beside, so it's only a sliver until something's on
             if !model.hasNotch, live == .none { h = 5 }
             // leans towards the pointer just before it opens
@@ -176,7 +184,7 @@ import SwiftUI
     func pointed() {
         shutting?.cancel()
         // the pointer is on its way to a button, so stay put
-        guard model.live != .ask || model.open else { return }
+        guard !model.asking || model.open else { return }
         guard !model.open, Store.shared.prefs.notchOpen == 0 else { return }
         // long enough that crossing the menu bar doesn't set it off
         let w = DispatchWorkItem { [weak self] in self?.show() }
@@ -230,7 +238,7 @@ import SwiftUI
     }
 
     func turn(_ by: Int) {
-        if !model.open { return model.live == .ask ? () : show() }
+        if !model.open { return model.asking ? () : show() }
         let all = NotchModel.Page.shown
         if let i = all.firstIndex(of: model.page), all.indices.contains(i + by) { go(all[i + by]) }
     }
@@ -313,13 +321,13 @@ private struct NotchView: View {
         // after it lands shut it wobbles by a tenth: out and thin, then in and deep
         KeyframeAnimator(initialValue: 0.0, trigger: model.landings) { wobble in
             let wide = wobble * 0.1 * model.notch.width, deep = -wobble * 0.1 * model.notch.height
-            let shape = NotchShape(radius: model.open ? 36 : model.live == .ask ? 26 : 11, flare: model.flare)
+            let shape = NotchShape(radius: model.open ? 36 : model.asking ? 26 : 11, flare: model.flare)
             Color.black
                 .overlay(alignment: .top) { inside }
                 .frame(width: max(0, model.left + model.right + wide), height: max(0, model.height + deep))
                 // everything lives inside the black, also while it moves
                 .clipShape(shape).contentShape(shape)
-                .onTapGesture { if !model.open, model.live != .ask { Notch.shared.show() } }
+                .onTapGesture { if !model.open, !model.asking { Notch.shared.show() } }
                 .offset(x: model.middle - model.left - wide / 2)
         } keyframes: { _ in
             KeyframeTrack {
@@ -363,6 +371,8 @@ private struct NotchView: View {
             PopRow().padding(.horizontal, 18 + model.flare).frame(height: 36).padding(.top, model.notch.height - 3).transition(.soft)
         } else if model.live == .ask {
             if let e = Asks.shared.up { NotchAsk(entry: e).padding(.horizontal, model.flare).padding(.top, model.notch.height).transition(.soft) }
+        } else if model.live == .offer {
+            if let o = Loads.shared.offer { NotchOffer(offer: o).padding(.horizontal, model.flare).padding(.top, model.notch.height).transition(.soft) }
         } else if model.live != .none {
             LiveRow(model: model, space: space).padding(.horizontal, model.flare).transition(.soft)
         }
@@ -412,6 +422,10 @@ private struct TopRow: View {
                     Text("\(Int((b.level * 100).rounded()))%").font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(Theme.dim)
                     Battery(level: b.level, plugged: b.plugged).padding(.horizontal, 5)
                 }
+                if Store.shared.prefs.micButton {
+                    Button { Mic.shared.toggle() } label: { MicSign(size: 12.5, off: Mic.shared.muted).frame(width: 26, height: 24).background(Mic.shared.muted ? Theme.danger.opacity(0.18) : .clear, in: .capsule).contentShape(.capsule) }
+                        .buttonStyle(.plain).help(Mic.shared.muted ? "microphone is off" : "mute the microphone").accessibilityLabel(Mic.shared.muted ? "unmute the microphone" : "mute the microphone")
+                }
                 Button { Feedback.tap(); Notch.shared.hide(); SettingsWindow.open(.customise); SettingsModel.shared.tab = 2 } label: { Icon(.gear, 15).foregroundStyle(Theme.dim).frame(width: 24, height: 24).contentShape(.rect) }
                     .buttonStyle(.plain).accessibilityLabel("notch settings")
             }
@@ -448,7 +462,8 @@ private struct LiveRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            left.frame(minWidth: model.live == .device ? 104 : nil, maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
+            left.overlay(alignment: .bottomTrailing) { if Mic.shared.muted, model.live != .muted { MicSign(size: 9).padding(2.5).background(.black, in: .circle).offset(x: 6, y: 5) } }
+                .frame(minWidth: model.live == .device ? 104 : nil, maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
             // the lyric needs more room on its side than the art does on its own
             if model.live != .lyrics { Color.clear.frame(width: model.live == .device ? model.notch.width : model.notch.width - 40) }
             right.frame(maxWidth: model.live == .lyrics ? 240 : .infinity, alignment: model.live == .lyrics ? .leading : .trailing).padding(.trailing, 12)
@@ -460,10 +475,12 @@ private struct LiveRow: View {
         switch model.live {
         case .charging: Text("charging").foregroundStyle(Theme.dot)
         case .timer: Icon(.timer, 16)
+        case .muted: MicSign(size: 13)
+        case .loads: Icon(.tray, 16).foregroundStyle(Loads.shared.active.first.map { Loads.shared.tint($0.id) } ?? Theme.text)
         case .music: Cover(size: 21, space: space)
         case .lyrics: HStack(spacing: 8) { Cover(size: 21, space: space); Bars(on: song.playing, count: 4).frame(width: 18, height: 14) }
         case .device: HStack(spacing: 7) { Image(systemName: "headphones").font(.system(size: 13)); if case .device(let n, _) = Pops.shared.now { Text(n).lineLimit(1) } }
-        case .none, .level, .notice, .ask: EmptyView()
+        case .none, .level, .notice, .ask, .offer: EmptyView()
         }
     }
 
@@ -473,6 +490,12 @@ private struct LiveRow: View {
             HStack(spacing: 4) { Text("\(Int(((Power.shared.battery?.level ?? 0) * 100).rounded()))%").monospacedDigit(); Icon(.bolt, 13) }.foregroundStyle(Theme.dot)
         case .timer:
             if let t = Timers.shared.next { Text(timerInterval: Date()...max(t.end, Date()), countsDown: true).monospacedDigit().multilineTextAlignment(.trailing).fixedSize() }
+        case .loads:
+            HStack(spacing: 6) {
+                let part = Loads.shared.part
+                if let part { Text("\(Int(part * 100))%").monospacedDigit().fixedSize() }
+                Circle().stroke(Theme.over(0.2), lineWidth: 2.5).overlay(Circle().trim(from: 0, to: part ?? 0.2).stroke(.white, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)).animation(Motion.off ? nil : .linear(duration: 0.25), value: part)).frame(width: 14, height: 14)
+            }
         case .music: Bars(on: song.playing, count: 5).frame(width: 24, height: 15)
         case .lyrics:
             WordLine(limit: 22, size: 15)
@@ -484,7 +507,7 @@ private struct LiveRow: View {
                 }
                 .foregroundStyle(Theme.dot)
             }
-        case .none, .level, .notice, .ask: EmptyView()
+        case .none, .level, .notice, .ask, .offer, .muted: EmptyView()
         }
     }
 }
@@ -665,7 +688,7 @@ private struct Week: View {
                     }
                 }
                 .frame(height: 35).padding(.top, 12).padding(.bottom, 9)
-                if let u = e.call { pill("join call") { NSWorkspace.shared.open(u); Notch.shared.hide() } }
+                if let u = e.call { pill("join call") { NSWorkspace.outside?.open(u); Notch.shared.hide() } }
             } else {
                 Text("nothing coming up").font(.system(size: 13.5, weight: .semibold)).padding(.top, 14)
                 Text("your week is clear").font(.system(size: 12)).foregroundStyle(Theme.dim).padding(.top, 2)
@@ -716,10 +739,10 @@ private struct ShelfPage: View {
         }
         .frame(width: 80).contentShape(.rect)
         .onDrag { NSItemProvider(contentsOf: u) ?? NSItemProvider() }
-        .onTapGesture(count: 2) { NSWorkspace.shared.open(u) }
+        .onTapGesture(count: 2) { NSWorkspace.outside?.open(u) }
         .contextMenu {
-            Button("open") { NSWorkspace.shared.open(u) }
-            Button("show in finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+            Button("open") { NSWorkspace.outside?.open(u) }
+            Button("show in finder") { NSWorkspace.outside?.activateFileViewerSelecting([u]) }
             Button("take off the shelf") { shelf.remove(u) }
         }
         .help(u.lastPathComponent)

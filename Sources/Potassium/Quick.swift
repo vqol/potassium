@@ -52,7 +52,7 @@ import Vision
             all = ports.map { p in
                 var i = row("port:\(p.port):\(p.pid)", "\(p.port)", p.name, .chip, "copy address") { Clip.copy("http://localhost:\(p.port)"); HUD.show("copied"); return .close }
                 let first = i.actions
-                i.actions = { first() + [Action(id: "open", title: "open in browser", glyph: .globe, key: .enter(.command)) { NSWorkspace.shared.open(URL(string: "http://localhost:\(p.port)")!); return .close },
+                i.actions = { first() + [Action(id: "open", title: "open in browser", glyph: .globe, key: .enter(.command)) { NSWorkspace.outside?.open(URL(string: "http://localhost:\(p.port)")!); return .close },
                                          Action(id: "peek", title: "look at it here", glyph: .globe, key: .char("l", .command)) { .go(.web(URL(string: "http://localhost:\(p.port)")!)) },
                                          Action(id: "quit", title: "quit \(p.name)", glyph: .off, key: .char("x", .control), danger: true, confirm: true) {
                                              HUD.show(kill(p.pid, SIGTERM) == 0 ? "asked \(p.name) to quit" : "that one isn’t yours to quit", bad: kill(p.pid, 0) != 0 && errno == EPERM)
@@ -67,7 +67,7 @@ import Vision
                 row("project:" + p.path, (p.path as NSString).lastPathComponent, FileRules.short(p.path), .folder, "open in \(p.app.lowercased())") {
                     let apps = NSWorkspace.shared.urlForApplication(withBundleIdentifier: p.app == "Cursor" ? "com.todesktop.230313mzl4w4u92" : "com.microsoft.VSCode")
                     guard let apps else { HUD.show("\(p.app.lowercased()) isn’t here any more", bad: true); return .close }
-                    NSWorkspace.shared.open([URL(filePath: p.path)], withApplicationAt: apps, configuration: NSWorkspace.OpenConfiguration())
+                    NSWorkspace.outside?.open([URL(filePath: p.path)], withApplicationAt: apps, configuration: NSWorkspace.OpenConfiguration())
                     return .close
                 }
             }
@@ -157,7 +157,7 @@ import Vision
                 finder { p in
                     var dir: ObjCBool = false
                     let at = FileManager.default.fileExists(atPath: p, isDirectory: &dir) && dir.boolValue ? p : (p as NSString).deletingLastPathComponent
-                    NSWorkspace.shared.open([URL(filePath: at)], withApplicationAt: URL(filePath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration())
+                    NSWorkspace.outside?.open([URL(filePath: at)], withApplicationAt: URL(filePath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration())
                 }
                 return .close
             },

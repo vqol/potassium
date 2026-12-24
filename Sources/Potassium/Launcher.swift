@@ -7,7 +7,7 @@ final class Launcher {
     static let shared = Launcher()
 
     enum Mode: Equatable {
-        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, ai(String), pick(Picks.Kind), web(URL), terminal
+        case root, files(String), windows, menus, emoji, clips, snippets, chats, system, speed, loads, time, uninstall(AppEntry?), ai(String), pick(Picks.Kind), web(URL), terminal
         case recents(AppEntry), argument(String)
         case alias(String, String), hotkey(String, String), keyword(String)
     }
@@ -22,6 +22,7 @@ final class Launcher {
     private(set) var sheetQuery = ""
     private(set) var sheetIndex = 0
     private(set) var confirming: String?
+    @ObservationIgnored private var everything = false     // every app and command, until it closes
     private(set) var loading = false
     private(set) var emoji: [(title: String, items: [Emoji])] = []
     private(set) var clash: String?
@@ -96,6 +97,7 @@ final class Launcher {
             return enter(.ai(""), text)
         }
         leave(m)
+        everything = false
         search.cancel()
         sheet = nil
         confirming = nil
@@ -121,6 +123,9 @@ final class Launcher {
         case .terminal: Terms.shared.open()
         case .chats: Chats.shared.load()
         case .speed: SpeedTest.shared.start()
+        case .loads: Loads.shared.load()
+        case .time: ScreenTime.shared.load()
+        case .uninstall(let a?): Uninstall.shared.look(a)
         case .ai(let q):
             Task { await AIModels.shared.load() }
             if !q.isEmpty { query = ""; mode = .ai(""); Asker.fresh(); Asker.shared.ask(q) }
@@ -228,6 +233,9 @@ final class Launcher {
         case .windows: sections = windowSections()
         case .clips: sections = clipSections()
         case .chats: sections = chatSections()
+        case .loads: sections = loadSections()
+        case .time: sections = timeSections()
+        case .uninstall(let a): sections = uninstallSections(a)
         case .system, .speed, .ai, .web, .terminal: sections = []
         case .pick(let k): sections = sect(Picks.title(k).1, Picks.rows(k, trimmed))
         case .snippets: sections = sect("snippets", prefs.snippets.filter { trimmed.isEmpty || Fuzzy.score(folded: Fuzzy.fold(trimmed), in: Fuzzy.fold($0.name + " " + $0.keyword)) != nil }.map(snippetItem))
@@ -263,6 +271,9 @@ final class Launcher {
         case .clips: return "search what you've copied…"
         case .system: return "how your mac is doing"
         case .speed: return "how fast your internet is"
+        case .loads: return "paste a link to download it…"
+        case .time: return "search your apps…"
+        case .uninstall(let a): return a == nil ? "which app should go?" : "search its files…"
         case .chats: return "search your chats, or ask something new…"
         case .ai: return !Asker.shared.pictures.isEmpty ? "ask about it, or just press ↩" : Asker.shared.busy ? "say something else, it goes next…" : "message \(Asker.shared.provider.name)…"
         case .web: return "type an address, or search…"
@@ -281,12 +292,15 @@ final class Launcher {
 
     // MARK: home
 
+    private static let handy = ["ai", "notes", "files", "clips", "downloads", "shell", "time", "windows", "emoji", "system"].map { "command:" + $0 }
+
     private func home() -> [Sect] {
         var out: [Sect] = []
         if let u = copiedLink {
             let s = (u.host() ?? "") + (u.path().count > 1 ? u.path() : "")
             out += sect("just copied", [Item(id: "link", title: "open link", sub: s, kind: "link", picture: .glyph(.link), actions: {
-                [Action(id: "open", title: "open link", glyph: .open, key: .enter) { NSWorkspace.shared.open(u); return .close }, Self.peekAction(u)]
+                (LinkFile.name(u) != nil && Store.shared.prefs.downloads ? [Action(id: "get", title: "download it", glyph: .tray, key: .enter) { Loads.shared.add(u); return .go(.loads) }] : [])
+                    + [Action(id: "open", title: "open link", glyph: .open, key: .enter) { NSWorkspace.outside?.open(u); return .close }, Self.peekAction(u)]
             })])
         }
         if prefs.favouritesOn { out += sect("favourites", prefs.favourites.compactMap(item(id:))) }
@@ -304,6 +318,12 @@ final class Launcher {
             out += sect("suggestions", top)
         }
         if prefs.lively {
+            guard prefs.homeAll || everything else {
+                out += sect("commands", Self.handy.filter { !prefs.hidden.contains($0) && !shown.contains($0) }.compactMap(item(id:)).prefix(6).map { $0 })
+                return out + sect("more", [Item(id: "all", title: "show everything", sub: "every app and command", picture: .glyph(.grid), actions: { [weak self] in
+                    [Action(id: "all", title: "show everything", glyph: .grid, key: .enter) { self?.everything = true; return .reload }]
+                })])
+            }
             out += sect("commands", Commands.enabled.filter { !prefs.hidden.contains($0.id) && !shown.contains($0.id) }.map { commandItem($0) })
             out += sect("applications", AppIndex.shared.apps.filter { !prefs.hidden.contains($0.id) && !shown.contains($0.id) }.map(appItem))
         }
@@ -330,9 +350,92 @@ final class Launcher {
         var ok = CharacterSet.urlQueryAllowed
         ok.remove(charactersIn: "&+=?#/")
         let filled = link.replacing("{query}", with: argument.addingPercentEncoding(withAllowedCharacters: ok) ?? "")
-        if filled.hasPrefix("~") || filled.hasPrefix("/") { NSWorkspace.shared.open(URL(filePath: (filled as NSString).expandingTildeInPath)) }
-        else if let u = URL(string: filled), u.scheme != nil { NSWorkspace.shared.open(u) }
-        else if let u = URL(string: "https://" + filled) { NSWorkspace.shared.open(u) }
+        if filled.hasPrefix("~") || filled.hasPrefix("/") { NSWorkspace.outside?.open(URL(filePath: (filled as NSString).expandingTildeInPath)) }
+        else if let u = URL(string: filled), u.scheme != nil { NSWorkspace.outside?.open(u) }
+        else if let u = URL(string: "https://" + filled) { NSWorkspace.outside?.open(u) }
+    }
+
+    func timeChanged() { if mode == .time { rebuild() } }
+    func uninstallChanged() { if case .uninstall(_?) = mode { rebuild() } }
+    func uninstalled() { if case .uninstall(_?) = mode { enter(.uninstall(nil), "") } }
+
+    private func timeSections() -> [Sect] {
+        let st = ScreenTime.shared, q = Fuzzy.fold(trimmed)
+        var out: [Sect] = []
+        if !prefs.screenTime {
+            out += sect("", [Item(id: "time:on", title: "start counting", sub: "stays on this mac", picture: .glyph(.timer), actions: { [Action(id: "on", title: "turn on", glyph: .tick, key: .enter) { Store.shared.change { $0.screenTime = true }; return .reload }] })])
+        }
+        return out + sect(st.week ? "this week" : "today", st.list.map { a in
+            let limit = prefs.timeLimits[a.id] ?? 0, name = ScreenTime.name(a.id)
+            return Item(id: "time:" + a.id, title: name, sub: limit > 0 ? "limit " + ScreenTime.words(Double(limit) * 60) : "", kind: ScreenTime.words(a.time), picture: ScreenTime.path(a.id).map { .file($0) } ?? .glyph(.window), actions: {
+                [0, 15, 30, 60, 120, 180].map { m in
+                    Action(id: "limit\(m)", title: m == 0 ? "no limit" : "remind me after " + ScreenTime.words(Double(m) * 60), glyph: m == 0 ? .off : .timer, key: m == 60 ? .enter : nil, ticked: limit == m) {
+                        Store.shared.change { $0.timeLimits[a.id] = m == 0 ? nil : m }
+                        HUD.show(m == 0 ? "no limit" : "\(name): \(ScreenTime.words(Double(m) * 60)) a day")
+                        return .reload
+                    }
+                } + [Action(id: "more", title: "screen time settings", glyph: .gear, key: .char(",", .command)) { .after { SettingsWindow.open(.everyday); SettingsModel.shared.tab = 3 } }]
+            })
+        }.filter { q.isEmpty || Fuzzy.fold($0.title).contains(q) })
+    }
+
+    private func uninstallSections(_ app: AppEntry?) -> [Sect] {
+        let q = Fuzzy.fold(trimmed)
+        guard let app else {
+            return sect("your apps", AppIndex.shared.apps.filter { Uninstall.can($0) && (q.isEmpty || Fuzzy.score(folded: q, in: $0.folded) != nil) }.map { a in
+                Item(id: a.id, title: a.name, picture: .file(a.path), actions: { [Action(id: "look", title: "see what goes", glyph: .trash, key: .enter) { .go(.uninstall(a)) }] })
+            })
+        }
+        let u = Uninstall.shared, sure = Action(id: "go", title: "move to the bin", glyph: .trash, key: .enter(.command), danger: true, confirm: true, off: u.busy) { u.go(); return .stay }
+        var out: [Sect] = []
+        if q.isEmpty {
+            out += sect("", [Item(id: "un:go", title: u.busy ? "moving \(app.name)…" : "move \(app.name) to the bin", sub: "\(u.picked.count) \(u.picked.count == 1 ? "thing" : "things")", kind: u.weighing ? "adding up…" : Loads.size(u.total), picture: .file(app.path), actions: { var a = sure; a.key = .enter; return [a] })])
+        }
+        func rows(_ p: [Uninstall.Part]) -> [Item] {
+            p.filter { q.isEmpty || Fuzzy.fold($0.url.lastPathComponent).contains(q) }.map { p in
+                Item(id: "un:" + p.id, title: p.url.lastPathComponent, sub: p.place, kind: p.size.map(Loads.size) ?? "…", picture: .glyph(p.on ? .tick : .close), actions: {
+                    [Action(id: "flip", title: p.on ? "keep this" : "take this too", glyph: p.on ? .close : .tick, key: .enter) { u.flip(p.id); return .reload },
+                     Action(id: "finder", title: "show in finder", glyph: .folder, key: .char("f", .command)) { NSWorkspace.outside?.activateFileViewerSelecting([p.url]); return .close }, sure]
+                })
+            }
+        }
+        return out + sect("going", rows(u.parts.dropFirst().filter(\.on))) + sect("staying, as they may belong to something else", rows(u.parts.dropFirst().filter { !$0.on }))
+    }
+
+    func loadsChanged() { if mode == .loads { rebuild() } }
+
+    private func loadSections() -> [Sect] {
+        var out: [Sect] = []
+        if let u = WebAddress.url(from: trimmed) {
+            out += sect("this link", [Item(id: "load:new", title: "download " + (LinkFile.name(u) ?? trimmed), sub: u.host() ?? "", kind: "link", picture: .glyph(.tray), actions: { [weak self] in
+                [Action(id: "get", title: "download", glyph: .tray, key: .enter) { if Loads.shared.add(u) { self?.type(""); self?.focusTick += 1 } else { HUD.show("that isn’t a link", bad: true) }; return .stay }]
+            })])
+        }
+        let q = Fuzzy.fold(trimmed)
+        return out + sect("", Loads.shared.files.filter { !out.isEmpty || q.isEmpty || Fuzzy.fold($0.name).contains(q) }.map { f in
+            Item(id: "load:" + f.id, title: f.name, picture: .glyph(.tray), load: f.id, actions: {
+                let l = Loads.shared
+                guard let f = l.files.first(where: { $0.id == f.id }) else { return [] }
+                var a: [Action] = switch f.state {
+                case .done: [Action(id: "open", title: "open", glyph: .open, key: .enter) { l.open(f); return .close }, Action(id: "finder", title: "show in finder", glyph: .folder, key: .enter(.command)) { l.reveal(f); return .close }]
+                case .going, .waiting: [Action(id: "pause", title: "pause", glyph: .off, key: .enter) { l.pause(f.id); return .reload }]
+                case .paused: [Action(id: "resume", title: "carry on", glyph: .play, key: .enter) { l.resume(f.id); return .reload }]
+                case .failed: [Action(id: "again", title: "try again", glyph: .restart, key: .enter) { l.resume(f.id); return .reload }]
+                }
+                a.append(Action(id: "copy", title: "copy link", glyph: .copy, key: .char("c", .command)) { Clip.copy(f.url.absoluteString); HUD.show("copied"); return .stay })
+                let live = f.state == .going || f.state == .waiting || f.state == .paused
+                a.append(Action(id: "gone", title: live ? "cancel" : "remove from the list", glyph: .close, key: .char("x", .control), danger: live) { l.cancel(f.id); return .reload })
+                a.append(Action(id: "clear", title: "clear finished", glyph: .trash) { l.clear(); return .reload })
+                return a
+            })
+        })
+    }
+
+    private func noteItem(_ n: Notes.Row) -> Item {
+        Item(id: "note:" + n.id, title: n.title, sub: "", kind: "note", picture: .glyph(.doc), actions: {
+            [Action(id: "open", title: "open note", glyph: .open, key: .enter) { .after { Notes.shared.show(n.id) } },
+             Action(id: "delete", title: "move to bin", glyph: .trash, key: .char("x", .control), danger: true, confirm: true) { Notes.shared.delete(n.id); return .reload }]
+        })
     }
 
     private func snippetItem(_ s: Snippet) -> Item {
@@ -433,6 +536,10 @@ final class Launcher {
             if l.link.contains("{query}"), q.hasPrefix(name + " ") { scored.append((1.3, linkItem(l, argument: String(text.dropFirst(name.count + 1))))) }
             else if let s = rank(id, [name], q) { scored.append((s, linkItem(l))) }
         }
+        if prefs.notes, q.count > 1 {
+            Notes.shared.load()
+            for n in Notes.shared.rows { if let s = Fuzzy.score(folded: q, in: Fuzzy.fold(n.title)) { scored.append((s * 0.95, noteItem(n))) } }
+        }
         for sn in prefs.snippets {
             if let s = rank("snippet:" + sn.id, [Fuzzy.fold(sn.name), Fuzzy.fold(sn.keyword)], q) { scored.append((s, snippetItem(sn))) }
         }
@@ -442,7 +549,7 @@ final class Launcher {
         var top = scored.prefix(6).map(\.1)
         if let u = WebAddress.url(from: text) {
             top.insert(Item(id: "url", title: "open " + text, kind: "web address", picture: .glyph(.globe), actions: {
-                [Action(id: "open", title: "open in browser", glyph: .open, key: .enter) { NSWorkspace.shared.open(u); return .close },
+                [Action(id: "open", title: "open in browser", glyph: .open, key: .enter) { NSWorkspace.outside?.open(u); return .close },
                  Self.peekAction(u),
                  Action(id: "copy", title: "copy link", glyph: .copy, key: .char("c", .command)) { Clip.copy(u.absoluteString); HUD.show("copied"); return .close }]
             }), at: 0)
@@ -461,6 +568,8 @@ final class Launcher {
 
     private func rank(_ id: String, _ names: [String], _ q: String) -> Double? {
         var best = Fuzzy.score(folded: q, in: names[0])
+        // its whole name, typed out, comes before longer names that start the same
+        if names[0] == q { best = 1.2 }
         for n in names.dropFirst() { if let s = Fuzzy.score(folded: q, in: n), s * 0.94 > best ?? 0 { best = s * 0.94 } }
         if let a = prefs.aliases[id].map(Fuzzy.fold), !a.isEmpty {
             if a == q { return 3 }
@@ -533,11 +642,12 @@ final class Launcher {
                 Action(id: "open", title: "open", glyph: .open, key: .enter) { Self.launch(app); return .close },
                 Action(id: "new", title: "new window", glyph: .plus, key: .char("n", .command)) { Self.newWindow(app); return .close },
                 Action(id: "recent", title: "recent files", glyph: .doc, key: .char("r", .command)) { .go(.recents(app)) },
-                Action(id: "finder", title: "show in finder", glyph: .folder, key: .enter(.command)) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: app.path)]); return .close },
+                Action(id: "finder", title: "show in finder", glyph: .folder, key: .enter(.command)) { NSWorkspace.outside?.activateFileViewerSelecting([URL(filePath: app.path)]); return .close },
                 Action(id: "path", title: "copy path", glyph: .copy, key: .char("c", [.command, .shift])) { Clip.copy(app.path); HUD.show("copied"); return .close },
             ]
             if !Store.shared.prefs.files { out.removeAll { $0.id == "recent" } }
             out += self?.extras(app.id, app.name) ?? []
+            if Store.shared.prefs.uninstaller, Uninstall.can(app) { out.append(Action(id: "uninstall", title: "uninstall…", glyph: .trash, danger: true) { .go(.uninstall(app)) }) }
             if let running {
                 out.append(Action(id: "quit", title: "quit", glyph: .close, key: .char("q", .control), danger: true) { running.terminate(); return .close })
                 out.append(Action(id: "kill", title: "force quit", glyph: .bolt, key: .char("q", [.control, .option]), danger: true, confirm: true) { running.forceTerminate(); return .close })
@@ -548,7 +658,7 @@ final class Launcher {
 
     static func launch(_ app: AppEntry) {
         let c = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.openApplication(at: URL(filePath: app.path), configuration: c) { _, error in
+        NSWorkspace.outside?.openApplication(at: URL(filePath: app.path), configuration: c) { _, error in
             if error != nil { DispatchQueue.main.async { HUD.show("couldn't open \(app.name)", bad: true) } }
         }
     }
@@ -579,9 +689,9 @@ final class Launcher {
         return Item(id: f.id, title: f.name, sub: folder, kind: f.kind, picture: .glyph(f.glyph), file: f, learns: true,
                     tab: tab, actions: { [weak self] () -> [Action] in
             var out: [Action] = [
-                Action(id: "open", title: "open", glyph: .open, key: .enter) { NSWorkspace.shared.open(url); return .close },
+                Action(id: "open", title: "open", glyph: .open, key: .enter) { NSWorkspace.outside?.open(url); return .close },
                 Action(id: "look", title: "quick look", glyph: .eye, key: .char("y", .command)) { self?.peek(f.path); return .stay },
-                Action(id: "finder", title: "show in finder", glyph: .folder, key: .enter(.command)) { NSWorkspace.shared.activateFileViewerSelecting([url]); return .close },
+                Action(id: "finder", title: "show in finder", glyph: .folder, key: .enter(.command)) { NSWorkspace.outside?.activateFileViewerSelecting([url]); return .close },
                 Action(id: "copy", title: "copy file", glyph: .doc, key: .char("c", .command)) { Clip.copy(file: f.path); HUD.show("copied"); return .close },
                 Action(id: "path", title: "copy path", glyph: .copy, key: .char("c", [.command, .shift])) { Clip.copy(f.path); HUD.show("copied"); return .close },
             ]
@@ -923,7 +1033,7 @@ final class Launcher {
                 u.host = r.codex ? "threads" : "resume"
                 if r.codex { u.path = "/" + r.id } else { u.queryItems = [.init(name: "session", value: r.id), .init(name: "cwd", value: r.folder)] }
                 guard let link = u.url, NSWorkspace.shared.urlForApplication(toOpen: link) != nil else { HUD.show("that app isn’t on this mac", bad: true); return .stay }
-                return .after { NSWorkspace.shared.open(link) }
+                return .after { NSWorkspace.outside?.open(link) }
             },
             Action(id: "terminal", title: "carry on in the terminal", glyph: .term, key: .char("t", .command)) { [weak self] in
                 func quote(_ s: String) -> String { "'" + s.replacing("'", with: "'\\''") + "'" }

@@ -36,6 +36,10 @@ import SwiftUI
     private func apply(_ old: Prefs?, _ p: Prefs) {
         if old?.launcher != p.launcher || old?.launcherKey != p.launcherKey || old?.hotkeys != p.hotkeys || old?.files != p.files || old?.windows != p.windows || old?.emoji != p.emoji { Hotkeys.bind() }
         if old?.clipboard != p.clipboard { if old?.clipboard == true { Clips.shared.clear() }; Clips.shared.sync() }
+        if old?.downloads != p.downloads || old?.downloadsOffer != p.downloadsOffer { Loads.shared.sync() }
+        if old?.screenTime != p.screenTime || old?.timeApple != p.timeApple { ScreenTime.shared.sync() }
+        if old?.mirror != p.mirror { Mirror.shared.sync() }
+        if old?.micButton != p.micButton { Mic.shared.sync() }
         if old?.notchVolume != p.notchVolume { Levels.shared.sync() }
         if old?.notchSound != p.notchSound { NowPlaying.shared.meter() }
         if old?.lockScreen != p.lockScreen { Lock.shared.sync() }
@@ -57,6 +61,8 @@ import SwiftUI
         if ready { urls.forEach(DeepLink.open) } else { waiting += urls }
     }
 
+    func applicationWillTerminate(_ n: Notification) { Notes.shared.save(); ScreenTime.shared.quit(); Mic.shared.release(); Mirror.shared.quit() }
+
     /// Opening the app again from Finder brings up the launcher.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if !hasVisibleWindows { LauncherWindow.shared.show() }
@@ -66,7 +72,7 @@ import SwiftUI
     /// In the Dock and ⌘Tab only while there's a proper window open.
     func showsWindow(_ on: Bool) {
         guard Home.offScreen == 0 else { return }
-        let any = on || NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+        let any = on || NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) && !($0 is NSPanel) }
         let want: NSApplication.ActivationPolicy = any ? .regular : .accessory
         if NSApp.activationPolicy() != want { NSApp.setActivationPolicy(want) }
     }

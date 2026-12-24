@@ -33,6 +33,7 @@ struct Segments: View {
     let label: String, options: [String]
     @Binding var pick: Int
 
+    init(_ label: String, _ options: [String], _ pick: Binding<Int>) { self.label = label; self.options = options; _pick = pick }
     init(_ label: String, _ options: [String], _ path: WritableKeyPath<Prefs, Int>) {
         self.label = label
         self.options = options
@@ -229,7 +230,7 @@ struct Credit: View {
     var body: some View {
         HStack(spacing: 3) {
             Text("developed by")
-            Button { Feedback.tap(); NSWorkspace.shared.open(URL(string: "https://github.com/vqol")!) } label: { Text("atmoss").underline().foregroundStyle(Theme.dim) }.buttonStyle(.plain).accessibilityAddTraits(.isLink)
+            Button { Feedback.tap(); NSWorkspace.outside?.open(URL(string: "https://github.com/vqol")!) } label: { Text("atmoss").underline().foregroundStyle(Theme.dim) }.buttonStyle(.plain).accessibilityAddTraits(.isLink)
         }
         .font(.system(size: size)).foregroundStyle(Theme.faint)
     }

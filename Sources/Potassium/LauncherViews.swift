@@ -44,6 +44,8 @@ struct LauncherView: View {
                 if case .hotkey(_, let title) = model.mode { RecordView(title: title, clash: model.clash, m: m) }
                 else if model.mode == .emoji { EmojiGrid(model: model, m: m) }
                 else if case .ai = model.mode { ChatView(m: m).frame(width: m.width) }
+                else if model.mode == .loads { VStack(spacing: 8 * m.s) { LoadRiver(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
+                else if model.mode == .time { VStack(spacing: 6 * m.s) { TimeChart(m: m).padding(.horizontal, 14 * m.s); ListView(model: model, m: m, width: m.width) } }
                 else if model.mode == .speed { SpeedView(m: m).padding(.horizontal, 16 * m.s).frame(width: m.width) }
                 else if model.mode == .system { Dashboard(big: true).padding(.horizontal, 16 * m.s).frame(width: m.width) }
                 else if case .web = model.mode { MiniWebView(m: m).frame(width: m.width) }
@@ -154,6 +156,9 @@ struct LauncherView: View {
         case .clips: (.clip, "clipboard history")
         case .system: (.gauge, "system overview")
         case .speed: (.gauge, "internet speed")
+        case .loads: (.tray, "downloads")
+        case .time: (.timer, "screen time")
+        case .uninstall: (.trash, "uninstall an app")
         case .ai: (.spark, "ask ai")
         case .chats: (.history, "ai chats")
         case .web: (.globe, MiniWeb.shared.title.isEmpty ? "mini browser" : String(MiniWeb.shared.title.prefix(34)))
@@ -294,7 +299,8 @@ private struct ListView: View {
                         ForEach(Array(s.items.enumerated()), id: \.element.id) { i, item in
                             let at = starts[n] + i
                             Group {
-                                if let c = item.calc { CalcRow(answer: c, on: at == model.selected, m: m) }
+                                if let id = item.load { LoadRow(id: id, on: at == model.selected, m: m).padding(.horizontal, 6 * m.s) }
+                                else if let c = item.calc { CalcRow(answer: c, on: at == model.selected, m: m) }
                                 else { Row(item: item, on: at == model.selected, slim: model.isSplit, m: m) }
                             }
                             .padding(.horizontal, 8 * m.s)

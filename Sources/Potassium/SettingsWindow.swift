@@ -3,11 +3,12 @@ import PotassiumCore
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable {
-    case features, customise, library, music, extensions, widgets, themes, ai, shortcuts, permissions, privacy, about
+    case features, customise, everyday, library, music, extensions, widgets, themes, ai, shortcuts, permissions, privacy, about
     var glyph: Glyph {
         switch self {
         case .features: .grid
         case .customise: .gear
+        case .everyday: .coffee
         case .library: .link
         case .music: .music
         case .extensions: .cloud
@@ -33,7 +34,8 @@ enum SettingsPage: String, CaseIterable {
         func e(_ p: SettingsPage, _ tab: Int, _ list: [(String, String)]) -> [Entry] { list.map { Entry(title: $0.0, words: $0.1, page: p, tab: tab) } }
         return e(.features, 0, [("launcher", "turn off on"), ("search files", "folders finder"), ("windows and menus", "switch window menu commands"), ("calculator", "sums units dates"), ("currency rates", "money exchange network"), ("emoji and symbols", "picker"), ("emoji as you type", "inline autocomplete"), ("clipboard history", "copy paste"), ("notch", "music"), ("keep awake", "caffeine sleep"), ("mouse fixes", "scroll"), ("menu bar tidy", "hide icons"), ("lyrics", "music")])
             + e(.customise, 0, [("accent", "colour color"), ("menu bar icon", "her dot hidden"), ("app icon", "dark light dock"), ("animations", "motion springy"), ("open at login", "startup start launch"), ("sounds", "audio"), ("haptics", "trackpad vibration"), ("check for updates", "version")])
-            + e(.customise, 1, [("size", "small large launcher"), ("position", "high centre low"), ("rows", "compact roomy"), ("corners", "round sharp"), ("transparency", "background see-through frosted clear glass blur solid"), ("grain", "background noise texture"), ("moving effect", "shader waves ascii dots glow cursor animation"), ("text size", "font bigger"), ("home page apps and commands", "home empty clean lively"), ("favourites", "home pinned"), ("suggestions", "home recent"), ("bottom bar", "actions"), ("her in the search bar", "logo eyes")])
+            + e(.customise, 1, [("size", "small large launcher"), ("position", "high centre low"), ("rows", "compact roomy"), ("corners", "round sharp"), ("transparency", "background see-through frosted clear glass blur solid"), ("grain", "background noise texture"), ("moving effect", "shader waves ascii dots glow cursor animation"), ("text size", "font bigger"), ("home page apps and commands", "home empty clean lively"), ("every app and command", "home show all"), ("favourites", "home pinned"), ("suggestions", "home recent"), ("bottom bar", "actions"), ("her in the search bar", "logo eyes")])
+            + e(.everyday, 0, [("notes", "write autosave window")]) + e(.everyday, 1, [("download manager", "files copied link folder")]) + e(.everyday, 2, [("mirror", "camera photo video webcam menu bar")]) + e(.everyday, 3, [("screen time", "break limit reminder apple usage")])
             + e(.library, 0, [("quicklinks", "bookmarks links url"), ("snippets", "text expand template"), ("import from raycast", "move switch rayconfig")])
             + e(.extensions, 0, [("extensions", "download starter sets calendar weather notes")])
             + e(.themes, 0, [("themes", "colours paper mono midnight")]) + e(.widgets, 0, [("widgets", "lock screen")]) + e(.music, 0, [("music players", "spotify apple tidal")]) + e(.ai, 0, [("ai accounts", "claude chatgpt key")])
@@ -144,6 +146,7 @@ struct SettingsView: View {
                 switch model.page {
                 case .features: FeaturesPage()
                 case .customise: CustomisePage(tab: $model.tab)
+                case .everyday: EverydayPage(tab: Binding(get: { SettingsModel.shared.tab }, set: { SettingsModel.shared.tab = $0 }))
                 case .library: LibraryPage()
                 case .music: MusicPage()
                 case .extensions: ExtensionsPage()

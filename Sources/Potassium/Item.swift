@@ -13,6 +13,8 @@ struct Item: Identifiable {
     var keys: [String] = []
     var calc: CalcAnswer?
     var file: FileHit?
+    /// A download, drawn in its own way.
+    var load: String?
     var learns = false
     var tab: (@MainActor () -> Void)?
     var actions: @MainActor () -> [Action] = { [] }

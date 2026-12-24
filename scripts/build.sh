@@ -58,7 +58,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>NSCalendarsFullAccessUsageDescription</key><string>To show your next event in the notch. Nothing is changed or sent anywhere.</string>
 <key>NSDesktopFolderUsageDescription</key><string>So the launcher can find, preview and open files on your desktop.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>So the launcher can find, preview and open your documents.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>So the launcher can find, preview and open your downloads.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>So the launcher can find, preview and open your downloads, and save new ones there.</string>
+<key>NSCameraUsageDescription</key><string>For the mirror in your menu bar. The camera is only on while it’s open, and nothing is sent anywhere.</string>
+<key>NSMicrophoneUsageDescription</key><string>For sound in videos you record with the mirror.</string>
+<key>NSCameraUseContinuityCameraDeviceType</key><true/>
 <key>NSRemovableVolumesUsageDescription</key><string>So the launcher can browse and eject your drives.</string>
 </dict></plist>
 PLIST

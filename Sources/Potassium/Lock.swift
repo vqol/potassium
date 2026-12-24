@@ -12,10 +12,10 @@ import SwiftUI
     private var tokens: [NSObjectProtocol] = []
     private var windows: [NSWindow] = []
     private var space: Int32?
-    private var bigWords = false
+    private let stage = LockStage()
     private var startedMusic = false
     private var tick: Timer?
-    private static let room = 40.0
+    fileprivate static let room = 40.0
     private var hold: IOPMAssertionID = 0
     private var letGo: Timer?
     private var wakes: NSObjectProtocol?
@@ -75,31 +75,32 @@ import SwiftUI
         if startedMusic { NowPlaying.shared.stop(); startedMusic = false }
     }
 
-    func toggleWords() { bigWords.toggle(); Feedback.tap(); if locked { build() } }
+    func toggleWords() { move(stage.big == .words ? stage.before : .words) }
+    /// The cover on its own, big or small.
+    func toggleArt() { move(stage.big == .small ? .art : .small) }
+    private func move(_ to: LockStage.Big) {
+        Feedback.tap()
+        if stage.big != .words { stage.before = stage.big }
+        withAnimation(Motion.off ? nil : .spring(response: 0.62, dampingFraction: 0.84)) { stage.big = to }
+    }
+    #if DEBUG
+    func note(_ lines: Int) { stage.pretend = lines; if locked { build() } }
+    #endif
 
     private func build() {
         windows.forEach { $0.orderOut(nil) }
         windows = []
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
-        let f = screen.frame, p = Store.shared.prefs, words = bigWords && p.lockLyrics && p.lyrics
-        /// x from the middle, y from the top.
-        func put(_ v: some View, x: Double, y: Double, _ w: Double, _ h: Double) {
-            // room all round, or the window's edge cuts off the glass's rim and shadow
-            add(v.frame(width: w, height: h).padding(Self.room), NSRect(x: f.midX + x, y: f.maxY - y - h, width: w, height: h).insetBy(dx: -Self.room, dy: -Self.room))
-        }
+        let f = screen.frame
         if screen.safeAreaInsets.top > 0, let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea {
             let w = r.minX - l.maxX, h = screen.safeAreaInsets.top
             add(LockStrip(), .init(x: l.maxX - 46, y: f.maxY - h, width: w + 92, height: h))
         }
-        let low = f.height * 0.80
-        if words {
-            put(LockArt(), x: -400, y: low - 440, 280, 280)
-            put(LockPlayer(words: true), x: -415, y: low - 146, 310, 158)
-            put(LockWords(), x: -48, y: low - 440, min(520, f.width / 2 + 20), 440)
-        } else {
-            if p.lockWidgets { put(LockWidgets(), x: -330, y: f.height * 0.395, 660, 90) }
-            if p.lockMusic { put(LockPlayer(words: false), x: -180, y: low - 172, 360, 172) }
-        }
+        // one window for all of it, so things can move from one place to another. it stops above macos's own note and password box
+        let top = (f.height * 0.27).rounded(), low = (f.height * 0.80).rounded() - stage.lift, wide = min(f.width, 1240)
+        stage.size = .init(width: wide, height: low - top)
+        stage.widgetsAt = f.height * 0.395 - top
+        add(LockScene(stage: stage), .init(x: f.midX - wide / 2, y: f.maxY - low - Self.room, width: wide, height: low - top + 2 * Self.room))
         raise()
     }
 
@@ -211,24 +212,83 @@ struct LockWidgets: View {
     }
 }
 
-private struct LockPlayer: View {
-    let words: Bool
+/// Where everything on the locked screen is, and how big.
+@MainActor @Observable final class LockStage {
+    enum Big { case small, art, words }
+    var big = Big.small
+    @ObservationIgnored var before = Big.small
+    @ObservationIgnored var pretend: Int?
+    var size = CGSize.zero
+    var widgetsAt = 0.0
+
+    /// Room for the message you can have on the lock screen, which macOS draws just under the player.
+    var lift: Double {
+        let text = pretend.map { String(repeating: "x", count: $0 * 50) } ?? NSDictionary(contentsOfFile: "/Library/Preferences/com.apple.loginwindow.plist")?["LoginwindowText"] as? String ?? ""
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return 0 }
+        let lines = text.components(separatedBy: .newlines).reduce(0) { $0 + max(1, Int((Double($1.count) / 50).rounded(.up))) }
+        return 48 + 18 * Double(min(lines, 4))
+    }
+}
+
+/// Everything stays where it is in here and only changes size and place, so one layout can glide into the next.
+private struct LockScene: View {
+    let stage: LockStage
     private var song: NowPlaying { .shared }
 
     var body: some View {
-        // nothing at all when nothing's on
-        if !song.title.isEmpty {
+        let p = Store.shared.prefs, big = stage.big, w = stage.size.width, h = stage.size.height
+        let on = p.lockMusic && !song.title.isEmpty, side = big == .words, mid = w / 2
+        let player = big == .small ? CGRect(x: mid - 180, y: h - 172, width: 360, height: 172) : CGRect(x: side ? mid - 415 : mid - 155, y: h - 158, width: 310, height: 158)
+        let art = min(280, h - 158 - 16)
+        let cover = big == .small ? CGRect(x: player.minX + 16, y: player.minY + 16, width: 56, height: 56) : CGRect(x: player.midX - art / 2, y: player.minY - 16 - art, width: art, height: art)
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if p.lockWidgets, big == .small || !on { LockWidgets().frame(width: 660, height: 90).offset(x: mid - 330, y: stage.widgetsAt).transition(.haze(0, 0)) }
+            if on {
+                LockPlayer(stage: stage).frame(width: player.width, height: player.height).offset(x: player.minX, y: player.minY)
+                Button { Lock.shared.toggleArt() } label: { Cover(size: cover.width) }
+                    .buttonStyle(Press()).accessibilityLabel(big == .small ? "bigger cover" : "smaller cover")
+                    .shadow(color: .black.opacity(big == .small ? 0 : 0.45), radius: big == .small ? 0 : 26, y: big == .small ? 0 : 12)
+                    .offset(x: cover.minX, y: cover.minY)
+                if side { LockWords().frame(width: min(520, w - mid - 20 + 48), height: h).offset(x: mid - 48).transition(.haze(56, 0.16)) }
+            }
+        }
+        .frame(width: w, height: h).padding(.vertical, Lock.room)
+        .animation(Motion.off ? nil : .easeOut(duration: 0.3), value: on)
+    }
+}
+
+private struct Mist: ViewModifier {
+    let blur: Double, x: Double, fade: Double
+    func body(content: Content) -> some View { content.offset(x: x).blur(radius: blur).opacity(fade) }
+}
+private extension AnyTransition {
+    /// Comes into focus a beat after the rest starts moving, and is gone before it lands.
+    @MainActor static func haze(_ x: Double, _ wait: Double) -> AnyTransition {
+        if Motion.off { return .identity }
+        let away = AnyTransition.modifier(active: Mist(blur: 14, x: x, fade: 0), identity: Mist(blur: 0, x: 0, fade: 1))
+        return .asymmetric(insertion: away.animation(.spring(response: 0.7, dampingFraction: 0.9).delay(wait)), removal: away.animation(.easeOut(duration: 0.26)))
+    }
+}
+
+private struct LockPlayer: View {
+    let stage: LockStage
+    private var song: NowPlaying { .shared }
+
+    var body: some View {
+        let words = stage.big == .words, big = stage.big != .small
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    if !words { Cover(size: 56) } else { Spacer().frame(width: 26) }
-                    VStack(alignment: words ? .center : .leading, spacing: 2) {
+                    // the cover itself is drawn on top, as it leaves the card when it grows
+                    Color.clear.frame(width: big ? 26 : 56, height: 1)
+                    VStack(alignment: big ? .center : .leading, spacing: 2) {
                         Text(song.title).font(.system(size: 14.5, weight: .semibold))
                         Text(song.artist).font(.system(size: 13)).opacity(0.75)
                     }
-                    .lineLimit(1).frame(maxWidth: .infinity, alignment: words ? .center : .leading)
+                    .lineLimit(1).frame(maxWidth: .infinity, alignment: big ? .center : .leading)
                     Bars(on: song.playing, count: 5).frame(width: 26, height: 17)
                 }
-                .frame(height: words ? 38 : 56)
+                .frame(height: big ? 38 : 56)
                 Spacer(minLength: 4)
                 TimelineView(.periodic(from: .now, by: 0.5)) { t in Progress(elapsed: song.elapsed(t.date), length: song.length) }
                 Spacer(minLength: 4)
@@ -249,16 +309,11 @@ private struct LockPlayer: View {
                 }
             }
             .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).glassCard(32)
-        }
     }
 
     private func button(_ symbol: String, _ name: String, _ size: Double, _ wide: Double, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { Image(systemName: symbol).font(.system(size: size)).contentTransition(.symbolEffect(.replace)).foregroundStyle(.white).frame(width: wide, height: wide).glassButton() }.buttonStyle(.plain).accessibilityLabel(name)
     }
-}
-
-private struct LockArt: View {
-    var body: some View { Button { Lock.shared.toggleWords() } label: { Cover(size: 280) }.buttonStyle(Press()).accessibilityLabel("close lyrics") }
 }
 
 private struct LockWords: View {

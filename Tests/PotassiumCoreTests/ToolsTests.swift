@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 @testable import PotassiumCore
 
@@ -47,4 +48,48 @@ import Testing
     #expect(t.fiveHours == 20 && t.week == 120 && t.projects == [.init(name: "site", tokens: 120)])
     #expect(ClaudeReply(line: Data(#"{"type":"user","message":{"content":"\"usage\""}}"#.utf8)) == nil)
     #expect([940, 12_400, 999_600, 3_440_000, 25_000_000].map(ClaudeTotals.short) == ["940", "12k", "1.0m", "3.4m", "25m"])
+}
+
+@Test func linksToFiles() {
+    func n(_ s: String) -> String? { URL(string: s).flatMap(LinkFile.name) }
+    #expect(n("https://a.com/x/My%20App-2.1.dmg?token=1") == "My App-2.1.dmg")
+    #expect(n("https://a.com/get.php?file=thing.zip") == "thing.zip")
+    #expect(n("https://a.com/page") == nil && n("https://a.com/index.html") == nil && n("ftp://a.com/x.zip") == nil)
+    #expect(n("https://github.com/a/b/blob/main/x.pdf") == nil)
+    #expect(n("https://github.com/a/b/releases/download/v1/x.zip") == "x.zip")
+    #expect(LinkFile.safe("../../.ssh/keys").contains("/") == false && LinkFile.safe("../../a").hasPrefix(".") == false)
+    #expect(LinkFile.safe("a\u{202E}gpj.exe") == "agpj.exe" && LinkFile.safe("...") == "download")
+    #expect(LinkFile.safe(String(repeating: "é", count: 400) + ".zip").utf8.count < 200)
+}
+
+@Test func leftoversOnlyMatchTheirOwnApp() throws {
+    let lib = FileManager.default.temporaryDirectory.appending(path: "left-" + UUID().uuidString, directoryHint: .isDirectory)
+    defer { try? FileManager.default.removeItem(at: lib) }
+    for p in ["Caches/com.maker.app", "Caches/com.maker.app.helper", "Caches/com.maker.app.pro", "Caches/com.maker.application", "Caches/com.maker", "Preferences/com.maker.app.plist", "Application Support/Thing", "Application Support/Something", "Group Containers/AB12.com.maker.app", "Containers/com.other.app"] {
+        try FileManager.default.createDirectory(at: lib.appending(path: p), withIntermediateDirectories: true)
+    }
+    let f = Leftovers.find(id: "com.maker.app", name: "Thing", others: ["com.maker.app", "com.maker.app.pro", "com.other.app"], library: lib)
+    #expect(Set(f.filter(\.sure).map(\.url.lastPathComponent)) == ["com.maker.app", "com.maker.app.helper", "com.maker.app.plist"])
+    #expect(Set(f.filter { !$0.sure }.map(\.url.lastPathComponent)) == ["Thing", "AB12.com.maker.app"])
+    #expect(Leftovers.find(id: "", name: "Thing", others: [], library: lib).isEmpty)
+    #expect(Leftovers.isProtected(id: "com.apple.Safari", path: "/Applications/Safari.app", own: "x") && Leftovers.isProtected(id: "a.b", path: "/System/Applications/B.app", own: "x") && Leftovers.isProtected(id: "x", path: "/Applications/P.app", own: "x"))
+    #expect(!Leftovers.isProtected(id: "com.maker.app", path: "/Applications/Thing.app", own: "x"))
+}
+
+@Test func appTimeSplitsAndReadsApples() throws {
+    var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!
+    let night = c.date(from: DateComponents(year: 2025, month: 3, day: 1, hour: 23, minute: 50))!
+    var t = AppTime()
+    t.add("a", from: night, to: night.addingTimeInterval(1200), c)
+    #expect(t.days["2025-03-01"]?.apps["a"] == 600 && t.days["2025-03-02"]?.hours[0] == 600)
+    let path = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".db").path
+    defer { try? FileManager.default.removeItem(atPath: path) }
+    var db: OpaquePointer?
+    sqlite3_open(path, &db)
+    let s = night.timeIntervalSinceReferenceDate
+    sqlite3_exec(db, "CREATE TABLE ZOBJECT(ZSTREAMNAME, ZVALUESTRING, ZSTARTDATE, ZENDDATE); INSERT INTO ZOBJECT VALUES('/app/usage','x',\(s),\(s + 100)),('/app/usage','y',\(s + 50),\(s + 200)),('/other','z',\(s),\(s + 900))", nil, nil, nil)
+    sqlite3_close(db)
+    let a = AppTime.apple(path, since: night.addingTimeInterval(-60), c)
+    #expect(a?.days["2025-03-01"]?.apps == ["x": 100, "y": 100])
+    #expect(AppTime.apple("/nope/none.db", since: night, c) == nil)
 }

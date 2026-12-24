@@ -19,11 +19,19 @@ struct FeaturesPage: View {
         .init(glyph: .close, name: "quit on close", sub: "closing an app’s last window quits it", path: \.quitOnClose), .init(glyph: .mouse, name: "side buttons", sub: "go back and forward with a mouse’s thumb buttons", path: \.sideButtons),
         .init(glyph: .mouse, name: "flip the wheel", sub: "a mouse scrolls the other way, the trackpad stays", path: \.reverseWheel), .init(glyph: .lines, name: "menu bar tidy", sub: "hide the clutter by the notch"),
     ]
+    private let everyday: [Row] = [
+        .init(glyph: .doc, name: "notes", sub: "a small window that saves as you type", path: \.notes),
+        .init(glyph: .tray, name: "download manager", sub: "offers to download when you copy a link to a file", path: \.downloads),
+        .init(glyph: .eye, name: "mirror", sub: "a small camera preview in the menu bar", path: \.mirror),
+        .init(glyph: .off, name: "microphone button", sub: "mutes it in every app, from the notch", path: \.micButton),
+        .init(glyph: .trash, name: "app uninstaller", sub: "moves an app and its leftovers to the bin", path: \.uninstaller),
+        .init(glyph: .timer, name: "screen time", sub: "counts the app in front, on this mac only", path: \.screenTime),
+    ]
     private let optional: [Row] = [.init(glyph: .lyrics, name: "lyrics", sub: "in the notch. sends the song and artist to lrclib.net", path: \.lyrics), .init(glyph: .lock, name: "lock screen widgets", sub: "widgets and music when locked")]
 
     var body: some View {
         let p = Store.shared.prefs
-        let on = ([\Prefs.launcher, \.clipboard] + launcher.compactMap(\.path)).filter { p[keyPath: $0] }.count
+        let on = ([\Prefs.launcher, \.clipboard] + launcher.compactMap(\.path) + everyday.compactMap(\.path)).filter { p[keyPath: $0] }.count
         Page(title: "features", sub: "switch off anything you don’t use.") {
             VStack(alignment: .leading, spacing: 0) {
                 group("general") {
@@ -35,10 +43,11 @@ struct FeaturesPage: View {
                     ForEach(launcher) { r in row(r, caps: r.name == "search files" ? p.hotkeys["command:files"]?.caps ?? [] : [], last: r.id == launcher.last?.id) }
                 }
                 .disabled(!p.launcher)
+                group("everyday") { ForEach(everyday) { row($0, last: $0.id == everyday.last?.id) } }
                 group("mac fixes") { ForEach(fixes) { row($0, last: $0.id == fixes.last?.id) } }
                 group("optional") { ForEach(optional) { row($0, last: $0.id == optional.last?.id) } }
             }
-        } right: { Text("\(on) of \(launcher.count + 2) on") }
+        } right: { Text("\(on) of \(launcher.count + everyday.count + 2) on") }
     }
 
     private func group(_ title: String, @ViewBuilder _ rows: () -> some View) -> some View {
@@ -125,6 +134,7 @@ struct CustomisePage: View {
         line("effect strength") { Amount("effect strength", \.effectAmount) }
         line("text size") { Segments("text size", ["small", "normal", "large"], \.textSize) }
         line("home page apps and commands") { Toggle2("home page apps and commands", \.lively, small: true) }
+        line("every app and command") { Toggle2("every app and command", \.homeAll, small: true) }
         line("favourites") { Toggle2("favourites", \.favouritesOn, small: true) }
         line("suggestions") { Toggle2("suggestions", \.suggestionsOn, small: true) }
         line("bottom bar") { Toggle2("bottom bar", \.bottomBar, small: true) }
@@ -171,7 +181,7 @@ struct CustomisePage: View {
             if tab == 0 { p.accent = d.accent; p.menuIcon = d.menuIcon; p.appIcon = d.appIcon; p.motion = d.motion; p.sounds = d.sounds; p.haptics = d.haptics; p.updates = d.updates }
             else if tab == 2 { p.notchOpen = d.notchOpen; p.notchCalendar = d.notchCalendar; p.notchMusic = d.notchMusic; p.notchSound = d.notchSound; p.notchTimers = d.notchTimers; p.notchCharging = d.notchCharging; p.notchAnywhere = d.notchAnywhere; p.notchVolume = d.notchVolume }
             else if tab == 3 { p.lockScreen = d.lockScreen; p.lockWidgets = d.lockWidgets; p.lockMusic = d.lockMusic; p.lockLyrics = d.lockLyrics; p.lockAwake = d.lockAwake; p.lockPrivate = d.lockPrivate }
-            else { p.size = d.size; p.place = d.place; p.rows = d.rows; p.corners = d.corners; p.clear = d.clear; p.grain = d.grain; p.effect = d.effect; p.effectAmount = d.effectAmount; p.textSize = d.textSize; p.favouritesOn = d.favouritesOn; p.lively = d.lively; p.suggestionsOn = d.suggestionsOn; p.bottomBar = d.bottomBar; p.her = d.her }
+            else { p.size = d.size; p.place = d.place; p.rows = d.rows; p.corners = d.corners; p.clear = d.clear; p.grain = d.grain; p.effect = d.effect; p.effectAmount = d.effectAmount; p.textSize = d.textSize; p.favouritesOn = d.favouritesOn; p.lively = d.lively; p.homeAll = d.homeAll; p.suggestionsOn = d.suggestionsOn; p.bottomBar = d.bottomBar; p.her = d.her }
         }
     }
 
@@ -767,11 +777,11 @@ struct AboutPage: View {
             HStack(spacing: 8) {
                 if updates.newer != nil {
                     Pill("copy the update command", strong: true, height: 32) { Clip.copy(Updates.command); HUD.show("copied. paste it in terminal") }
-                    Pill("what’s new", height: 32) { NSWorkspace.shared.open(Updates.page) }
+                    Pill("what’s new", height: 32) { NSWorkspace.outside?.open(Updates.page) }
                 } else {
                     Pill(updates.checking ? "checking…" : "check for updates", height: 32) { updates.check() }.disabled(updates.checking)
                 }
-                Pill("source on github", height: 32) { NSWorkspace.shared.open(URL(string: "https://github.com/vqol/potassium")!) }
+                Pill("source on github", height: 32) { NSWorkspace.outside?.open(URL(string: "https://github.com/vqol/potassium")!) }
                 Pill("run setup again", height: 32) { SetupWindow.open() }
             }
             .padding(.top, 10)

@@ -33,7 +33,7 @@ import WebKit
     func reload() { problem = nil; if let u = web?.url { web?.load(URLRequest(url: u)) } }
     func back() { problem = nil; web?.goBack() }
     func forward() { problem = nil; web?.goForward() }
-    func outside() { if let u = web?.url, ["http", "https"].contains(u.scheme) { NSWorkspace.shared.open(u) } }
+    func outside() { if let u = web?.url, ["http", "https"].contains(u.scheme) { NSWorkspace.outside?.open(u) } }
 
     func close() {
         watching = []

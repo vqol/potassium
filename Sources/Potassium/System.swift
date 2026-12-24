@@ -13,7 +13,7 @@ enum System {
 
     static func sleep() { run("/usr/bin/pmset", ["sleepnow"]) }
     static func sleepDisplay() { run("/usr/bin/pmset", ["displaysleepnow"]) }
-    static func screenSaver() { NSWorkspace.shared.open(URL(filePath: "/System/Library/CoreServices/ScreenSaverEngine.app")) }
+    static func screenSaver() { NSWorkspace.outside?.open(URL(filePath: "/System/Library/CoreServices/ScreenSaverEngine.app")) }
 
     /// These three bring up Apple's own "are you sure" window.
     static func restart(_ done: @escaping (String?) -> Void) { script("tell application \"loginwindow\" to «event aevtrrst»", done) }

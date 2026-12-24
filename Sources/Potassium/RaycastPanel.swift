@@ -18,7 +18,7 @@ struct RaycastPanel: View {
         let _ = tick
         VStack(alignment: .leading, spacing: 10) {
             step("1. in raycast, export your settings and pick a password.") {
-                Pill("open raycast export", height: 26) { NSWorkspace.shared.open(URL(string: "raycast://extensions/raycast/raycast/export-settings-data")!) }.disabled(Self.installed == nil)
+                Pill("open raycast export", height: 26) { NSWorkspace.outside?.open(URL(string: "raycast://extensions/raycast/raycast/export-settings-data")!) }.disabled(Self.installed == nil)
             }
             step(file.map { "2. " + $0.lastPathComponent } ?? "2. choose the .rayconfig file it saved.") {
                 SecureField("its password", text: $password).textFieldStyle(.plain).font(.system(size: 12)).padding(.horizontal, 8).frame(width: 110, height: 26).background(Theme.over(0.07), in: .rect(cornerRadius: 7))
@@ -31,7 +31,7 @@ struct RaycastPanel: View {
                 Pill("quit raycast", height: 26) { Self.running?.terminate(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { tick += 1; Hotkeys.bind() } }.disabled(Self.running == nil)
             }
             step("4. stop it coming back at login: remove it from the list.") {
-                Pill("open login items", height: 26) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!) }
+                Pill("open login items", height: 26) { NSWorkspace.outside?.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!) }
             }
             step("5. give potassium its key.") {
                 ForEach(Array([("⌥ space", LauncherKey.optionSpace), ("⌘ space", .commandSpace)].enumerated()), id: \.offset) { _, c in

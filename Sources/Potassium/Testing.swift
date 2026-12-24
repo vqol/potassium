@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import SwiftUI
 
 /// potassium://test?do=keys&keys=down,cmd+k  Only in debug builds, only in test mode.
 @MainActor enum Testing {
@@ -20,15 +21,37 @@ import AppKit
             case "notch": if v == "-1" { Notch.shared.hide() } else { Notch.shared.show(); Notch.shared.go(.init(rawValue: Int(v) ?? 0) ?? .home) }
             case "song": NowPlaying.shared.pretend(v == "words")
             case "pop": Pops.shared.show(v == "bright" ? .brightness(75) : v == "pods" ? .device("airpods pro", 82) : v == "say" ? .notice("timer set", bad: false) : .volume(Int(v) ?? 60, muted: false), for: 6)
-            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
+            case "mode": LauncherWindow.shared.show(v == "terminal" ? .terminal : v == "loads" ? .loads : v == "ai" ? .argument("command:ai") : URL(string: v).map { .web($0) } ?? .root)
             case "snap": snap(to: v)
+            // the widest hidden window's number, for a picture taken from outside
+            case "note": if v == "new" { Notes.shared.show(new: true) } else if v == "list" { Notes.shared.browsing.toggle() } else { Notes.shared.show() }
+            case "ntype": for c in v { c == "\n" ? Notes.shared.editor.insertNewline(nil) : Notes.shared.editor.insertText(String(c), replacementRange: .init(location: NSNotFound, length: 0)) }
+            case "npic": if let d = try? Data(contentsOf: URL(filePath: v)) { Notes.shared.editor.add(picture: d, named: v) }
+            case "ntick": let l = (Notes.shared.editor.string as NSString).lineRange(for: (Notes.shared.editor.string as NSString).range(of: v)); Notes.shared.editor.tick(l, true)
+            // title of a window, then where to put the picture
+            case "snapof": let p = v.components(separatedBy: "|"); if p.count == 2 { snap(to: p[1], NSApp.windows.first { $0.isVisible && $0.title == p[0] }) }
+            case "load": if let u = URL(string: v) { Loads.shared.add(u) }
+            case "noticed": Loads.shared.noticed(v)
+            case "lpause": if let f = Loads.shared.files.first { f.state == .paused ? Loads.shared.resume(f.id) : Loads.shared.pause(f.id) }
+            case "laccept": Loads.shared.accept()
+            case "mirror":
+                Mirror.shared.pretend(v == "video")
+                let w = NSWindow(contentRect: .init(x: 200, y: -Home.offScreen, width: 380, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
+                w.title = "mirror"; w.isReleasedWhenClosed = false
+                w.contentView = NSHostingView(rootView: MirrorView(mirror: .shared).environment(\.colorScheme, .dark).foregroundStyle(Theme.text))
+                w.setContentSize(w.contentView!.fittingSize); w.orderFrontRegardless()
+            case "mic": Mic.shared.toggle()
+            case "time": ScreenTime.shared.pretend(); ScreenTime.shared.week = v == "week"; LauncherWindow.shared.show(.time)
+            case "gone": LauncherWindow.shared.show(.uninstall(AppEntry(path: v, name: "Thing", folded: "thing", bundleID: Bundle(path: v)?.bundleIdentifier)))
+            case "everyday": SettingsWindow.open(.everyday); SettingsModel.shared.tab = Int(v) ?? 0
+            case "number": try? "\(NSApp.windows.filter { $0.isVisible && $0.frame.minY < -3000 }.max { $0.frame.width < $1.frame.width }?.windowNumber ?? 0)".write(toFile: v, atomically: true, encoding: .utf8)
             // out.png,milliseconds after now: several pictures of something moving
             case "film": for (i, at) in [15, 60, 110, 170, 260, 420].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(at)) { snap(to: v + "\(i).png") } }
             case "aipic": Task { await Snap.take(URL(filePath: v)) }
             case "wait": NowPlaying.shared.pretendWaiting()
             case "paused": NowPlaying.shared.pretend(paused: v == "1")
             case "sky": Sky.shared.pretend()
-            case "lock": if v == "1" { Lock.shared.show() } else if v == "words" { Lock.shared.toggleWords() } else { Lock.shared.hide() }
+            case "lock": if v == "1" { Lock.shared.show() } else if v == "words" { Lock.shared.toggleWords() } else if v == "art" { Lock.shared.toggleArt() } else if v.hasPrefix("note") { Lock.shared.note(Int(v.dropFirst(4)) ?? 1) } else { Lock.shared.hide() }
             case "ndrag": drag(v.split(separator: ",").compactMap { Double($0) }, NSApp.windows.first { $0.contentView is NotchHost })
             case "bright": if let n = Double(v) { _ = Brightness.set(Float(n)) }
             case "click": let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { drag(p + p) }
@@ -43,8 +66,8 @@ import AppKit
     }
 
     /// The biggest hidden window, drawn by the app itself on a mid grey.
-    private static func snap(to path: String) {
-        guard let v = NSApp.windows.filter({ $0.isVisible && $0.frame.minY < -3000 }).max(by: { $0.frame.width < $1.frame.width })?.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+    private static func snap(to path: String, _ window: NSWindow? = nil) {
+        guard let v = window?.contentView ?? NSApp.windows.filter({ $0.isVisible && $0.frame.minY < -3000 }).max(by: { $0.frame.width < $1.frame.width })?.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
         v.cacheDisplay(in: v.bounds, to: r)
         let i = NSImage(size: v.bounds.size, flipped: false) { b in NSColor(white: 0.45, alpha: 1).setFill(); b.fill(); r.draw(in: b); return true }
         if let t = i.tiffRepresentation, let b = NSBitmapImageRep(data: t) { try? b.representation(using: .png, properties: [:])?.write(to: URL(filePath: path)) }
@@ -92,6 +115,10 @@ import AppKit
         for w in NSApp.windows { for i in w.contentView.map(inks) ?? [] { out += "ink \(i.about)\n" } }
         out += "sessions claude \(Sessions.shared.rows.filter { !$0.codex }.count) codex \(Sessions.shared.rows.filter(\.codex).count) looking \(Sessions.shared.looking) going \(Talks.shared.going.count) next \(Asker.shared.next.count) folder \(Asker.shared.folder ?? "-") thread \(Asker.shared.source?.id ?? "-") more \(Asker.shared.more) turns \(Asker.shared.turns.count)\n"
         out += "asks \(Asks.shared.all.map { "\($0.ask.title): \($0.ask.detail) fits \($0.ask.fits)" }) up \(Asks.shared.up != nil)\n"
+        out += "notes \(Notes.shared.rows.map(\.title)) open \(Notes.shared.open ?? "-") words \(Notes.shared.words) unsaved \(Notes.shared.unsaved)\n"
+        for f in Loads.shared.files { out += "load \(f.name) \(f.state) \(f.got)/\(f.total) \(f.why) \(f.path)\n" }
+        out += "loads speed \(Int(Loads.shared.speed)) ticks \(Loads.shared.ticks.count) offer \(Loads.shared.offer?.name ?? "-")\n"
+        out += "mic muted \(Mic.shared.muted) \(Mic.shared.name)\n"
         let sp = SpeedTest.shared
         out += "speed \(sp.stage) \(sp.downs.count) \(sp.ups.count) \(sp.short) \(sp.delay ?? 0) \(sp.busyDelay ?? 0)\n"
         if let t = Asker.shared.turns.last { out += "long \(t.answer.count) \(t.state)\n" }

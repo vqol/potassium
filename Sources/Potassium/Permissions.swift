@@ -59,5 +59,5 @@ final class Permissions {
         case files = "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
         case keyboard = "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
     }
-    static func open(_ pane: Pane) { if let u = URL(string: pane.rawValue) { NSWorkspace.shared.open(u) } }
+    static func open(_ pane: Pane) { if let u = URL(string: pane.rawValue) { NSWorkspace.outside?.open(u) } }
 }

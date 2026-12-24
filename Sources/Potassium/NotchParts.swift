@@ -86,7 +86,7 @@ import Observation
             NSApp.activate(ignoringOtherApps: true)
             s.requestFullAccessToEvents { _, _ in DispatchQueue.main.async { Agenda.shared.read() } }
         } else {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+            NSWorkspace.outside?.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
         }
     }
 

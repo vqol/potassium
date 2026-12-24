@@ -34,7 +34,7 @@ struct Command {
         var ok = CharacterSet.urlQueryAllowed
         ok.remove(charactersIn: "&+=?#/")
         guard let q = text.addingPercentEncoding(withAllowedCharacters: ok), let u = URL(string: base + q) else { return }
-        NSWorkspace.shared.open(u)
+        NSWorkspace.outside?.open(u)
     }
 
     private static func said(_ problem: String?) { if let problem { HUD.show(problem, bad: true) } }
@@ -148,6 +148,13 @@ struct Command {
             HUD.show("staying awake for \(n) minutes")
             return .close
         },
+        Command(id: "command:notes", title: "notes", sub: "potassium notes", words: ["note", "scratchpad", "write", "memo"], glyph: .doc, verb: "open", safe: true, on: \.notes) { _ in .after { Notes.shared.show() } },
+        Command(id: "command:newnote", title: "new note", sub: "potassium notes", words: ["create note", "add note", "write"], glyph: .plus, verb: "open", safe: true, on: \.notes) { _ in .after { Notes.shared.show(new: true) } },
+        Command(id: "command:downloads", title: "downloads", sub: "paste a link, watch it arrive", words: ["download manager", "file", "progress"], glyph: .tray, verb: "open command", safe: true, on: \.downloads, state: { Loads.shared.active.isEmpty ? nil : "\(Loads.shared.active.count) going" }) { _ in .go(.loads) },
+        Command(id: "command:mirror", title: "mirror", sub: "a look at yourself", words: ["camera", "webcam", "selfie", "photo booth"], glyph: .eye, verb: "open", safe: true, on: \.mirror) { _ in .after { Mirror.shared.toggle() } },
+        Command(id: "command:mic", title: "mute microphone", sub: "in every app", words: ["mic", "unmute", "microphone"], glyph: .off, verb: "switch", safe: true, on: \.micButton, state: { Mic.shared.muted ? "off now" : nil }) { _ in Mic.shared.toggle(); return .close },
+        Command(id: "command:time", title: "screen time", sub: "what you’ve been using", words: ["usage", "limits", "break", "hours"], glyph: .timer, verb: "open command", safe: true) { _ in .go(.time) },
+        Command(id: "command:uninstall", title: "uninstall an app", sub: "with everything it left behind", words: ["remove app", "delete app", "cleaner", "leftovers"], glyph: .trash, verb: "open command", safe: true, on: \.uninstaller) { _ in .go(.uninstall(nil)) },
         Command(id: "command:timer", title: "start timer", sub: "5, 90s, 1h tea", words: ["countdown", "remind me", "timer"], glyph: .timer, ask: "how long? add a label if you like") { t in Tools.timer(t); return .close },
         Command(id: "command:colour", title: "pick a colour", sub: "copies the hex", words: ["color picker", "colour picker", "eyedropper", "hex"], glyph: .drop) { _ in .after { Tools.pickColour() } },
         Command(id: "command:password", title: "generate password", sub: "20 characters", words: ["random password", "secret"], glyph: .lock) { _ in Clip.secret(Tools.password()); HUD.show("password copied"); return .close },
@@ -157,7 +164,7 @@ struct Command {
             for a in NSWorkspace.shared.runningApplications where a.activationPolicy == .regular && a.bundleIdentifier != "com.apple.finder" && a != .current { a.terminate() }
             return .close
         },
-        Command(id: "command:activity", title: "activity monitor", sub: "what's using your mac", words: ["cpu", "memory", "kill process", "task manager"], glyph: .pulse, verb: "open", safe: true) { _ in NSWorkspace.shared.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app")); return .close },
+        Command(id: "command:activity", title: "activity monitor", sub: "what's using your mac", words: ["cpu", "memory", "kill process", "task manager"], glyph: .pulse, verb: "open", safe: true) { _ in NSWorkspace.outside?.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app")); return .close },
     ] + Quick.commands
 
     private static func nudge(_ by: Int) -> Outcome {
