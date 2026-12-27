@@ -7,17 +7,20 @@ public struct CalcAnswer: Equatable, Sendable {
     public var outputTag: String
     /// What goes on the clipboard: no thousands separators.
     public var copy: String
+    /// 0xRRGGBB, when the answer is a colour.
+    public var colour: UInt32?
 
-    public init(input: String, inputTag: String, output: String, outputTag: String, copy: String? = nil) {
+    public init(input: String, inputTag: String, output: String, outputTag: String, copy: String? = nil, colour: UInt32? = nil) {
         self.input = input
         self.inputTag = inputTag
         self.output = output
         self.outputTag = outputTag
         self.copy = copy ?? output
+        self.colour = colour
     }
 }
 
-/// Sums, percentages, units, currency, time zones, dates and durations.
+/// Sums, percentages, units, currency, time zones, dates, durations and colours.
 public struct Calculator {
     public var now: Date
     public var timeZone: TimeZone
@@ -38,7 +41,7 @@ public struct Calculator {
     public func answer(_ raw: String) -> CalcAnswer? {
         let q = Self.tidy(raw)
         guard q.count >= 2, q.count <= 120 else { return nil }
-        return zones(q) ?? dates(q) ?? durations(q) ?? conversion(q) ?? sum(q)
+        return colours(q) ?? zones(q) ?? dates(q) ?? durations(q) ?? conversion(q) ?? sum(q)
     }
 
     /// True when the query is a currency sum but there are no rates to answer it with.
