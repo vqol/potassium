@@ -118,7 +118,7 @@ import PotassiumCore
     }
 }
 
-/// Your next event, from the calendars already on this Mac. Read only.
+/// Your next event, from the calendars already on this Mac. The only thing it ever changes is adding one you typed.
 @MainActor @Observable final class Agenda {
     static let shared = Agenda()
     struct Next: Equatable { let title: String; let start: Date; let end: Date; let call: URL? }
@@ -135,6 +135,37 @@ import PotassiumCore
         } else {
             NSWorkspace.outside?.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
         }
+    }
+
+    /// Into the calendar new events go to in Calendar. Asks for access first when it has to.
+    func add(_ h: Happening) {
+        access = EKEventStore.authorizationStatus(for: .event)
+        let s = store ?? EKEventStore()
+        store = s
+        if access == .notDetermined {
+            NSApp.activate(ignoringOtherApps: true)
+            s.requestFullAccessToEvents { yes, _ in
+                DispatchQueue.main.async {
+                    if yes { Agenda.shared.add(h) } else { HUD.show("not added. potassium can’t use your calendar", bad: true) }
+                }
+            }
+            return
+        }
+        guard access == .fullAccess else {
+            HUD.show("allow calendar access, then try again", bad: true)
+            return ask()
+        }
+        guard let calendar = s.defaultCalendarForNewEvents else { return HUD.show("there’s no calendar to add it to", bad: true) }
+        let e = EKEvent(eventStore: s)
+        e.title = h.title
+        e.startDate = h.start
+        e.endDate = h.end
+        e.calendar = calendar
+        do {
+            try s.save(e, span: .thisEvent, commit: true)
+            Pops.say("added to \(calendar.title)")
+        } catch { HUD.show("calendar wouldn’t take it", bad: true) }
+        read()
     }
 
     func read() {

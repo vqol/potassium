@@ -64,6 +64,7 @@ anything still running, like a timer or a download, stays pinned to the top unti
 |---|---|
 | `20 min nap` | a 20 minute timer named nap |
 | `remind me tomorrow at 9am to call mum` | a reminder that survives a restart |
+| `lunch with sam tomorrow 1pm` | added to your calendar when you press return |
 | `keep my mac awake for 2 hours` | sleep is blocked for 2 hours |
 | `50 usd to gbp` | converted with daily rates |
 | `#ff8800 to hsl` | the same colour as hex, rgb or hsl |
@@ -221,7 +222,7 @@ each one is asked for the first time a feature needs it.
 | automation | controlling your music, restart, emptying the bin |
 | files | finding your files |
 | audio | making the little bars move to your song. nothing is recorded |
-| calendar | your next event |
+| calendar | your next event, and adding ones you type |
 | camera and mic | the mirror, and videos you take with it |
 | screen recording | showing the ai a bit of your screen |
 </details>

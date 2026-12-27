@@ -16,13 +16,14 @@ public enum Phrase: Equatable, Sendable {
     case play(Bool)
     case download(String)
     case define(String)
+    case event(Happening)
     /// One of the launcher's own commands.
     case command(String)
 
     public static func read(_ raw: String, now: Date = Date(), calendar: Calendar = .current) -> Phrase? {
         let text = tidy(raw)
         guard text.count > 1, text.count < 200 else { return nil }
-        return timing(text, now, calendar) ?? sound(text) ?? simple(text)
+        return timing(text, now, calendar) ?? sound(text) ?? simple(text) ?? Happening.read(text, now: now, calendar: calendar).map { .event($0) }
     }
 
     // MARK: getting it ready

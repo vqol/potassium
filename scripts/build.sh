@@ -55,7 +55,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></array>
 <key>NSAppleEventsUsageDescription</key><string>Used to show and control the song you’re playing, and when you ask to empty the bin, restart, shut down or log out.</string>
 <key>NSAudioCaptureUsageDescription</key><string>So the little bars in the notch move with your song. Nothing is recorded, kept or sent.</string>
-<key>NSCalendarsFullAccessUsageDescription</key><string>To show your next event in the notch. Nothing is changed or sent anywhere.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>To show your next event in the notch, and to add one when you type it in the launcher. Nothing is sent anywhere.</string>
 <key>NSDesktopFolderUsageDescription</key><string>So the launcher can find, preview and open files on your desktop.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>So the launcher can find, preview and open your documents.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>So the launcher can find, preview and open your downloads, and save new ones there.</string>

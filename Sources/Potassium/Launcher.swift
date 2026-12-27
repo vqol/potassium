@@ -807,6 +807,11 @@ final class Launcher {
             return row(on ? "switch to dark mode" : "switch to light mode", System.isDark == on ? "already on" : "", on ? .moon : .sun, "switch", ["dark"]) { if !System.setDark(on) { HUD.show("macos said no", bad: true) }; return .close }
         case .play(let on):
             return row(on ? "play music" : "pause the music", NowPlaying.shared.title, .play, on ? "play" : "pause", ["play"]) { if NowPlaying.shared.playing != on { System.press(.play) }; return .close }
+        case .event(let h):
+            guard prefs.notchCalendar else { return nil }
+            let day = h.start.formatted(.dateTime.weekday(.wide).day().month(.wide)).lowercased()
+            func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened).lowercased() }
+            return row("add “\(h.title)” to your calendar", "\(day)  ·  \(time(h.start)) to \(time(h.end))", .calendar, "add event", []) { .after { Agenda.shared.add(h) } }
         case .define(let w): return row("what “\(w)” means", "dictionary", .text, "look it up", ["dictionary"]) { .go(.dictionary(w)) }
         case .download(let link):
             guard prefs.downloads, let u = URL(string: link), let host = u.host else { return nil }
