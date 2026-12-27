@@ -447,7 +447,11 @@ private struct CalcRow: View {
     var body: some View {
         HStack(spacing: 0) {
             half(answer.input, answer.inputTag)
-            Icon(.arrow, 18 * m.s).foregroundStyle(Theme.faint).frame(width: 40 * m.s)
+            Group {
+                if let c = answer.colour { Circle().fill(Color(hex: c)).overlay(Circle().strokeBorder(Theme.over(0.2))).frame(width: 26 * m.s, height: 26 * m.s) }
+                else { Icon(.arrow, 18 * m.s).foregroundStyle(Theme.faint) }
+            }
+            .frame(width: 40 * m.s)
             half(answer.output, answer.outputTag)
         }
         .frame(height: 92 * m.s)
