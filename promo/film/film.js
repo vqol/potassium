@@ -371,7 +371,7 @@ window.seek = async t => {
     const a = T.point; N(t, song, REST.lyrics, [[a, REST.near, 27], [a + .06, REST.open, 22]], [[0, 'lyrics']])
     const p = curve([1010, 430], [812, 20], (t - 22.05) / 1.06, .12), rest = curve([812, 20], [712, 74], (t - 23.6) / 1.0, .1); pointer(...(t < 23.4 ? p : rest), 1)
   }
-  if (s == 'ai') { await wall('ember', 'Finder', 0); look(pan([1.36, 756, 372], [1.72, 688, 372], smooth((t - T.send + .1) / 1.5)), 1 + .004 * (t - T.ai)); open(0, 1); pages('chat'); L.chat.go(t); N(t, 0, REST.none, [], still) }
+  if (s == 'ai') { await wall('ember', 'Finder', 0); look(pan([1.36, 756, 372], [1.65, 698, 372], smooth((t - T.send + .1) / 1.5)), 1 + .004 * (t - T.ai)); open(0, 1); pages('chat'); L.chat.go(t); N(t, 0, REST.none, [], still) }
   if (s == 'sky') {
     await wall('silver', 'Finder', 0); const u = t - T.sky; look(pan([1.35, 756, 372], [1.43, 756, 372], soft(u / 4.5))); open(0, 1); pages('sky'); L.sky.go(t); N(t, 0, REST.none, [], still); sky(22 + u, view.s * (window.DPR || devicePixelRatio), [mix(-.25, .25, soft(u / 4.5)), .1])
   }
