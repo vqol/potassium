@@ -20,6 +20,30 @@ private func read(_ s: String) -> Phrase? { Phrase.read(s, now: now, calendar: c
     #expect(read("cancel the timer") == .stopTimers)
 }
 
+@Test func remindersOnAnotherDay() {
+    // now is wednesday 4 march, 14:00
+    let hour = 3600.0
+    let all: [(String, Double, String)] = [
+        ("remind me tomorrow at 5pm to leave", 27 * hour, "leave"), ("remind me at 5pm tomorrow to leave", 27 * hour, "leave"), ("remind me to leave at 5pm tomorrow", 27 * hour, "leave"),
+        ("remind me tomorrow to leave at 5pm", 27 * hour, "leave"), ("remind me tomorrow at 9am to call mum", 19 * hour, "call mum"), ("remind me on friday at 9am to call mum", 43 * hour, "call mum"),
+        ("remind me at 5pm today to leave", 3 * hour, "leave"), ("remind me next wednesday at 2pm to leave", 168 * hour, "leave"),
+        // the day is part of the message, not of the time
+        ("remind me at 5pm to plan tomorrow", 3 * hour, "plan tomorrow"), ("remind me in 10 minutes to plan friday", 600, "plan friday"),
+    ]
+    for (s, t, l) in all { #expect(read(s) == .timer(t, l), "\(s): \(String(describing: read(s)))") }
+    #expect(read("remind me today at 9am to leave") == nil)
+}
+
+@Test func savedTimers() throws {
+    func t(_ label: String, _ s: Double) -> SavedTimer { SavedTimer(id: UUID(), label: label, end: now.addingTimeInterval(s), length: 60) }
+    let all = [t("late", -10), t("tea", 30), t("later", -500), t("now", 0)]
+    let kept = try JSONDecoder().decode([SavedTimer].self, from: JSONEncoder().encode(all))
+    #expect(kept == all)
+    let (running, missed) = SavedTimer.sort(kept, now: now)
+    #expect(running.map(\.label) == ["tea"])
+    #expect(missed.map(\.label) == ["later", "late", "now"])
+}
+
 @Test func otherThingsInPlainWords() {
     let all: [(String, Phrase)] = [
         ("keep my mac awake for 2 hours", .awake(7200)), ("stay awake for 30 min", .awake(1800)), ("keep awake until 5pm", .awake(10800)), ("don't let my mac sleep for an hour", .awake(3600)), ("don’t go to sleep", .awake(nil)), ("stop keeping my mac awake", .sleepAgain),

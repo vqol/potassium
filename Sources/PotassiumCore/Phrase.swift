@@ -128,6 +128,23 @@ public enum Phrase: Equatable, Sendable {
         return (Double(left), s.index(s.startIndex, offsetBy: a)..<s.index(s.startIndex, offsetBy: b))
     }
 
+    /// The day a time belongs to: right before it, right after it, or straight after "remind me".
+    /// Anywhere else it's part of what to be reminded about.
+    private static func day(in s: String, by clock: Range<String.Index>, _ now: Date, _ cal: Calendar) -> (date: Date, range: Range<String.Index>)? {
+        let name = /(?i)\b(?:on |next |this )?(today|tonight|tomorrow|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/
+        for m in s.matches(of: name) {
+            let before = m.range.upperBound <= clock.lowerBound && s[m.range.upperBound..<clock.lowerBound].allSatisfy(\.isWhitespace)
+            let after = m.range.lowerBound >= clock.upperBound && s[clock.upperBound..<m.range.lowerBound].allSatisfy { $0.isWhitespace || $0 == "," }
+            let first = s[..<m.range.lowerBound].lowercased().trimmingCharacters(in: .whitespaces) == "remind me"
+            guard before || after || first else { continue }
+            let today = cal.startOfDay(for: now), w = m.1.lowercased()
+            var ahead = w == "tomorrow" ? 1 : 0
+            if let n = Calculator.weekdays[w] { ahead = (n - cal.component(.weekday, from: now) + 7) % 7; if ahead == 0 { ahead = 7 } }
+            return cal.date(byAdding: .day, value: ahead, to: today).map { ($0, m.range) }
+        }
+        return nil
+    }
+
     private static func timing(_ s: String, _ now: Date, _ cal: Calendar) -> Phrase? {
         let low = s.lowercased(), has = Set(words(s).map(\.text))
         let nap = low.contains("awake") || low.contains("caffeinate") || low.contains(/\b(?:don't|do not|dont|stop) (?:let )?(?:my |the )?(?:mac |screen |computer )?(?:from )?(?:go to |going to )?sleep(?:ing)?\b/)
@@ -156,11 +173,21 @@ public enum Phrase: Equatable, Sendable {
         var found = length(in: s) ?? clock(in: s, now, cal)
         // a time of day wins over the ":" in it
         if low.contains(/\bat\s+\d{1,2}:\d{2}/), let c = clock(in: s, now, cal) { found = c }
+        var most = 86400.0, named: (date: Date, range: Range<String.Index>)?
+        if let c = clock(in: s, now, cal), found?.range == c.range, let d = day(in: s, by: c.range, now, cal) {
+            // the clock's own answer is the next time it's that hour, which is today or tomorrow
+            let next = now.addingTimeInterval(c.seconds)
+            guard let to = cal.date(byAdding: .day, value: cal.dateComponents([.day], from: cal.startOfDay(for: next), to: d.date).day ?? 0, to: next), to > now else { return nil }
+            found = (to.timeIntervalSince(now), c.range)
+            named = d
+            most = 8 * 86400
+        }
         // "timer 5" means minutes
         if found == nil, let w = words(s).first(where: { $0.number != nil }), let n = w.number { found = (n * 60, w.range) }
-        guard let found, found.seconds >= 1, found.seconds <= 86400 else { return nil }
+        guard let found, found.seconds >= 1, found.seconds <= most else { return nil }
         var rest = s
-        rest.replaceSubrange(found.range, with: " ")
+        // from the end, so the first range still fits once the second is gone
+        for r in ([found.range] + (named.map { [$0.range] } ?? [])).sorted(by: { $0.lowerBound > $1.lowerBound }) { rest.replaceSubrange(r, with: " ") }
         if remind, let m = rest.firstMatch(of: /(?i)\b(?:to|about|that)\s+/) { return .timer(found.seconds, String(rest[m.range.upperBound...]).split(separator: " ").joined(separator: " ").trimming("in", "at", "after", "for")) }
         return .timer(found.seconds, label(rest))
     }

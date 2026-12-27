@@ -63,6 +63,7 @@ anything still running, like a timer or a download, stays pinned to the top unti
 | type | result |
 |---|---|
 | `20 min nap` | a 20 minute timer named nap |
+| `remind me tomorrow at 9am to call mum` | a reminder that survives a restart |
 | `keep my mac awake for 2 hours` | sleep is blocked for 2 hours |
 | `50 usd to gbp` | converted with daily rates |
 | `#ff8800 to hsl` | the same colour as hex, rgb or hsl |

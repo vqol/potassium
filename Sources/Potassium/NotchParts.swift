@@ -2,6 +2,7 @@ import AppKit
 import EventKit
 import IOKit.ps
 import Observation
+import PotassiumCore
 
 /// Battery and charger, told by macOS when they change.
 @MainActor @Observable final class Power {
@@ -48,12 +49,14 @@ import Observation
     struct Running: Identifiable { var id = UUID(); let label: String; let end: Date; let length: Double }
     private(set) var all: [Running] = []
     @ObservationIgnored private var clocks: [UUID: Timer] = [:]
+    @ObservationIgnored private let file = Home.folder.appending(path: "timers.json")
     var next: Running? { all.min { $0.end < $1.end } }
 
     func add(_ seconds: Double, _ label: String) {
         let r = Running(label: label, end: Date().addingTimeInterval(seconds), length: seconds)
         all.append(r)
         wind(r)
+        save()
         Notch.shared.settle()
     }
 
@@ -62,6 +65,7 @@ import Observation
         guard let i = all.firstIndex(where: { $0.id == id }) else { return }
         all[i] = Running(id: id, label: all[i].label, end: all[i].end.addingTimeInterval(seconds), length: all[i].length + seconds)
         wind(all[i])
+        save()
         Notch.shared.settle()
     }
 
@@ -80,7 +84,37 @@ import Observation
     func remove(_ id: UUID) {
         clocks.removeValue(forKey: id)?.invalidate()
         all.removeAll { $0.id == id }
+        save()
         Notch.shared.settle()
+    }
+
+    // MARK: kept on disk
+
+    /// Picks up where it left off. Ones that ran out while the app was closed are said once.
+    func load() {
+        guard let d = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([SavedTimer].self, from: d) else { return }
+        let (running, missed) = SavedTimer.sort(saved, now: Date())
+        for t in running where !all.contains(where: { $0.id == t.id }) {
+            let r = Running(id: t.id, label: t.label, end: t.end, length: t.length)
+            all.append(r)
+            wind(r)
+        }
+        save()
+        Notch.shared.settle()
+        guard let last = missed.last else { return }
+        let when = last.end.formatted(date: Calendar.current.isDateInToday(last.end) ? .omitted : .abbreviated, time: .shortened).lowercased()
+        NSSound(named: "Glass")?.play()
+        Pops.say(missed.count == 1 ? "missed while closed: \(last.label), \(when)" : "missed while closed: " + missed.map(\.label).joined(separator: ", "))
+    }
+
+    /// Clocks stand still while the mac sleeps, so they're set again when it wakes.
+    func rewind() { for r in all { wind(r) } }
+
+    private func save() {
+        guard !all.isEmpty else { try? FileManager.default.removeItem(at: file); return }
+        guard let d = try? JSONEncoder().encode(all.map { SavedTimer(id: $0.id, label: $0.label, end: $0.end, length: $0.length) }) else { return }
+        try? d.write(to: file, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
 }
 

@@ -761,8 +761,9 @@ final class Launcher {
         }
         switch p {
         case .timer(let s, let label):
-            let ends = Date().addingTimeInterval(s).formatted(date: .omitted, time: .shortened).lowercased()
-            return row("start a \(Self.span(s, joined: true)) timer", (label.isEmpty ? "" : label + "  ·  ") + "ends at \(ends)", .timer, "start timer", ["timer"]) {
+            let end = Date().addingTimeInterval(s), time = end.formatted(date: .omitted, time: .shortened).lowercased()
+            let ends = Calendar.current.isDateInToday(end) ? time : end.formatted(.dateTime.weekday(.wide)).lowercased() + " at " + time
+            return row("start a \(Self.span(s, joined: true)) timer", (label.isEmpty ? "" : label + "  ·  ") + (Calendar.current.isDateInToday(end) ? "ends at " : "ends ") + ends, .timer, "start timer", ["timer"]) {
                 Timers.shared.add(s, label.isEmpty ? "timer" : label)
                 Pops.say("timer set")
                 return .close

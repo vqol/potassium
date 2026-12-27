@@ -21,10 +21,11 @@ import SwiftUI
         apply(nil, Store.shared.prefs)
         Store.shared.onChange { [weak self] old, new in self?.apply(old, new) }
         Permissions.shared.onChange { EmojiTyping.shared.sync(); MacFixes.shared.sync(); Levels.shared.sync(); Hotkeys.bind() }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { EmojiTyping.shared.sync() } }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { EmojiTyping.shared.sync(); Timers.shared.rewind() } }
         // the window gets built once the app is up, so the first press is as quick as the rest
         DispatchQueue.main.async {
             if Store.shared.prefs.launcher { LauncherWindow.shared.prepare() }
+            Timers.shared.load()
             self.ready = true
             if !Store.shared.prefs.setupDone, self.waiting.isEmpty { SetupWindow.open() }
             self.waiting.forEach(DeepLink.open)
