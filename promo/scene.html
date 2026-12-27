@@ -8,8 +8,8 @@
 .card img{position:absolute;transform-origin:0 0;left:0;top:0}
 .a{position:absolute}.li{position:absolute;left:72px;font-weight:700;font-size:100px;white-space:nowrap}
 .bg{filter:grayscale(1) contrast(1.12) brightness(1.25)}
-.card{background:#08080a}.card .silk{width:150%;height:150%;object-fit:cover;left:-20%;top:-20%;filter:grayscale(1) contrast(1.2)}
-.card .glass{filter:grayscale(1) brightness(.9) contrast(1.52);mix-blend-mode:screen}.card .cut{filter:grayscale(1) drop-shadow(0 14px 22px #000c)}
+.card{background:#1a1a1c} /* the graphite theme's window */.card .silk{width:150%;height:150%;object-fit:cover;left:-20%;top:-20%;filter:grayscale(1) contrast(1.2)}
+.card .glass{filter:grayscale(1) brightness(.937) contrast(1.242)}.card .cut{filter:grayscale(1) drop-shadow(0 14px 22px #000c)}
 .h,.li,.s>.a{text-shadow:0 2px 34px #000c}
 </style><body><script>
 const R='../',C='CLIPS/';const E=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;p&&p.append(e);return e}
@@ -20,7 +20,7 @@ const S=[];function scene(a,b,wp,build){const el=E('div','s',document.body);let 
 // words: [text, time]; '\n' breaks
 function head(el,words,top){const h=E('div','h',el);if(top)h.style.top=top+'px';const ws=words.map(([w,at])=>{if(w[0]=='\n'){E('br','',h);w=w.slice(1)}const s=E('span','',h);s.textContent=w+' ';return[s,at]});
  return t=>ws.forEach(([s,at])=>{const k=out((t-at)/.28);s.style.opacity=cl((t-at)/.1);s.style.transform=`translateY(${(1-k)*50}px)`})}
-function card(el,clip,f0,rate,n,top,h,keys,iw=1200){const c=E('div','card',el);c.style.top=top+'px';c.style.height=h+'px';const cut=clip=='cut',sk=E('img','silk',c);sk.src=R+'wallpaper/'+(cut?'silver':'glacier')+'.jpg';sk.style.opacity=cut?1:.5;const im=E('img',cut?'cut':'glass',c);im.style.width=iw+'px';
+function card(el,clip,f0,rate,n,top,h,keys,iw=1200){const c=E('div','card',el);c.style.top=top+'px';c.style.height=h+'px';const cut=clip=='cut',sk=E('img','silk',c);sk.src=R+'wallpaper/'+(cut?'silver':'glacier')+'.jpg';sk.style.display=cut?'':'none';const im=E('img',cut?'cut':'glass',c);im.style.width=iw+'px';
  return t=>{const f=cl(Math.round(f0+t*rate),1,n);im.dataset.w=C+clip+'/'+String(f).padStart(3,'0')+(cut?'.png':'.jpg');sk.style.transform=`translate(${-t*24}px,${-t*16}px)`;
   let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;const A=keys[i],B=keys[i+1],k=io((t-A[0])/(B[0]-A[0]));const z=mix(A[3],B[3],k);
   im.style.transform=`scale(${z}) translate(${-mix(A[1],B[1],k)}px,${-mix(A[2],B[2],k)}px)`;
@@ -48,7 +48,7 @@ scene(16,18,'moss',el=>{const h=head(el,[['downloads',0],['\nyou can watch.',.5]
 scene(18,20,'glacier',el=>{const h=head(el,[['raining outside?',0],['\nrains in here.',.75]]);const c=card(el,'rain',2,30,84,640,960,[[0,100,34,1.6],[2,100,40,1.85]]);return t=>{h(t);c(t)}})
 scene(20,22,'fluted',el=>{const h=head(el,[['a real terminal.',0],['\nobviously.',1]]);const c=card(el,'terminal',68,34,178,640,860,[[0,100,34,1.75],[2,104,60,1.95]]);return t=>{h(t);c(t)}})
 // ai
-scene(22,24,'bloom',el=>{const h=head(el,[['your ai chats,',0],['\none place.',.75]]);const L=[['claude','claude'],['openai','chatgpt'],['googlegemini','gemini'],['openrouter','openrouter'],['ollama','ollama']].map(([f,n],i)=>{const d=E('div','a',el);Object.assign(d.style,{left:'72px',top:660+i*172+'px',width:'880px',height:'150px',borderRadius:'38px',background:'linear-gradient(105deg,#1b1b1ef0,#060607f0 45%,#141416f0)',boxShadow:'0 30px 60px #0009,0 0 0 2px #ffffff26',display:'flex',alignItems:'center',gap:'40px',paddingLeft:'44px',fontSize:'66px',fontWeight:600});const m=E('img','',d);m.src=R+'Resources/art/ai-'+f+'.svg';m.style.width=m.style.height='76px';m.style.filter='brightness(0) invert(1)';d.append(n);return d});
+scene(22,24,'bloom',el=>{const h=head(el,[['your ai chats,',0],['\none place.',.75]]);const L=[['claude','claude'],['openai','chatgpt'],['googlegemini','gemini'],['openrouter','openrouter'],['ollama','ollama']].map(([f,n],i)=>{const d=E('div','a',el);Object.assign(d.style,{left:'72px',top:660+i*172+'px',width:'880px',height:'150px',borderRadius:'38px',background:'#1a1a1c',boxShadow:'0 30px 60px #0009,0 0 0 2px #ffffff26',display:'flex',alignItems:'center',gap:'40px',paddingLeft:'44px',fontSize:'66px',fontWeight:600});const m=E('img','',d);m.src=R+'Resources/art/ai-'+f+'.svg';m.style.width=m.style.height='76px';m.style.filter='brightness(0) invert(1)';d.append(n);return d});
  return t=>{h(t);L.forEach((d,i)=>{const k=back((t-.1-i*.125)/.35);d.style.opacity=cl((t-.1-i*.125)/.1);d.style.transform=`translateX(${(1-k)*500}px)`})}})
 scene(24,26,'silver',el=>{const b=E('div','a',el);Object.assign(b.style,{left:'60px',top:'500px',fontSize:'400px',fontWeight:700,letterSpacing:'-.06em',lineHeight:1});const h=head(el,[['cpu when',.6],["you're",.75],['\nnot using it.',.9]],950);
  return t=>{const v=Math.round(100*Math.pow(1-cl(t/.5),2));b.textContent=v?v+'%':'~0%';b.style.transform=`scale(${1+.08*(t>.5?Math.exp(-(t-.5)*9):0)})`;b.style.transformOrigin='0 60%';h(t)}})
