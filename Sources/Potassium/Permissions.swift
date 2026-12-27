@@ -18,6 +18,7 @@ final class Permissions {
         var out: [String] = []
         if p.windows { out.append("switch windows and search menus") }
         if p.emojiTyping { out.append("suggest emoji as you type") }
+        if p.snippetTyping { out.append("fill in snippets as you type") }
         if p.launcherKey == .doubleCommand { out.append("notice a double-tap of ⌘") }
         return out
     }

@@ -38,6 +38,7 @@ struct Prefs: Codable, Equatable {
     var rates = true
     var emoji = true
     var emojiTyping = false
+    var snippetTyping = false
 
     var launcherKey = LauncherKey.optionSpace
     var favourites: [String] = ["command:files", "command:windows", "command:emoji"]

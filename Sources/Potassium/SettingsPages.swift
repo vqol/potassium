@@ -14,6 +14,7 @@ struct FeaturesPage: View {
         .init(glyph: .coin, name: "currency rates", sub: "downloads daily rates from the european central bank", path: \.rates),
         .init(glyph: .smile, name: "emoji and symbols", sub: "a picker, or type : in the launcher", path: \.emoji),
         .init(glyph: .text, name: "emoji as you type", sub: "type :smile in any app. nothing you type is kept", path: \.emojiTyping),
+        .init(glyph: .text, name: "snippets as you type", sub: "type ;keyword in any app. nothing you type is kept", path: \.snippetTyping),
     ]
     private let fixes: [Row] = [
         .init(glyph: .close, name: "quit on close", sub: "closing an app’s last window quits it", path: \.quitOnClose), .init(glyph: .mouse, name: "side buttons", sub: "go back and forward with a mouse’s thumb buttons", path: \.sideButtons),

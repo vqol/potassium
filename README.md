@@ -184,7 +184,7 @@ or type `wallpapers` in the launcher and press return on the one you want. they 
 | **notes** | a small floating window that saves as you type |
 | **mirror** | a camera check in the menu bar, with photos and video |
 | **mini browser** | open a link without leaving the launcher |
-| **snippets and quicklinks** | short names for text and links you use a lot |
+| **snippets and quicklinks** | short names for text and links you use a lot. switch on snippets as you type, and `;date` fills in anywhere |
 | **small tools** | qr codes, passwords, json, colour picker, speed test |
 | **themes** | colours, transparency, grain, corners, moving backgrounds |
 | **raycast import** | brings your settings across during setup |

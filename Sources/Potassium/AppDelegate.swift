@@ -20,8 +20,8 @@ import SwiftUI
         }
         apply(nil, Store.shared.prefs)
         Store.shared.onChange { [weak self] old, new in self?.apply(old, new) }
-        Permissions.shared.onChange { EmojiTyping.shared.sync(); MacFixes.shared.sync(); Levels.shared.sync(); Hotkeys.bind() }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { EmojiTyping.shared.sync(); Timers.shared.rewind() } }
+        Permissions.shared.onChange { EmojiTyping.shared.sync(); SnippetTyping.shared.sync(); MacFixes.shared.sync(); Levels.shared.sync(); Hotkeys.bind() }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { EmojiTyping.shared.sync(); SnippetTyping.shared.sync(); Timers.shared.rewind() } }
         // the window gets built once the app is up, so the first press is as quick as the rest
         DispatchQueue.main.async {
             if Store.shared.prefs.launcher { LauncherWindow.shared.prepare() }
@@ -51,10 +51,12 @@ import SwiftUI
             if old != nil, p.reverseWheel || p.sideButtons || p.quitOnClose, !Permissions.shared.accessibility, Home.testing == nil { Permissions.shared.askForAccessibility() }
         }
         if old?.emojiTyping != p.emojiTyping { EmojiTyping.shared.sync() }
+        if old?.snippetTyping != p.snippetTyping { SnippetTyping.shared.sync() }
         if old?.menuIcon != p.menuIcon { icon(p.menuIcon) }
         if old?.appIcon != p.appIcon, old != nil || p.appIcon != 0 { NSApp.applicationIconImage = p.appIcon == 1 ? Self.lightIcon() : nil }
         if old?.updates != p.updates { Updates.shared.start() }
         if old?.emojiTyping == false, p.emojiTyping, !Permissions.shared.accessibility, Home.testing == nil { Permissions.shared.askForAccessibility() }
+        if old?.snippetTyping == false, p.snippetTyping, !Permissions.shared.accessibility, Home.testing == nil { Permissions.shared.askForAccessibility() }
         if old?.rates == true, !p.rates { Rates.shared.forget() }
     }
 
