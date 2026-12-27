@@ -65,6 +65,7 @@ anything still running, like a timer or a download, stays pinned to the top unti
 | `20 min nap` | a 20 minute timer named nap |
 | `keep my mac awake for 2 hours` | sleep is blocked for 2 hours |
 | `50 usd to gbp` | converted with daily rates |
+| `#ff8800 to hsl` | the same colour as hex, rgb or hsl |
 | `set the volume to 40%` | volume at 40% |
 | `what does ephemeral mean` | the definition, inside the launcher |
 | `copy text from the screen` | drag over anything to copy its text |

@@ -34,6 +34,26 @@ func units(_ q: String, _ want: String) { #expect(calc.answer(q)?.output == want
 ])
 func currency(_ q: String, _ want: String) { #expect(calc.answer(q)?.output == want) }
 
+@Test(arguments: [
+    ("#ff8800", "rgb(255, 136, 0)"), ("#F80", "rgb(255, 136, 0)"), ("rgb(255, 136, 0)", "#FF8800"), ("rgb(255 136 0)", "#FF8800"), ("hsl(32, 100%, 50%)", "#FF8800"),
+    ("#ff8800 to hsl", "hsl(32, 100%, 50%)"), ("convert ff8800 to rgb", "rgb(255, 136, 0)"), ("rgb(0,0,255) in hsl", "hsl(240, 100%, 50%)"), ("#ff0001 as hsl", "hsl(0, 100%, 50%)"),
+    ("#fff in hsl", "hsl(0, 0%, 100%)"), ("#000 in hsl", "hsl(0, 0%, 0%)"), ("#808080 in hsl", "hsl(0, 0%, 50%)"), ("hsl(360, 100%, 50%)", "#FF0000"), ("#000001", "rgb(0, 0, 1)"),
+])
+func colours(_ q: String, _ want: String) { #expect(calc.answer(q)?.output == want) }
+
+@Test(arguments: ["ff8800", "fff", "decade", "#ff", "#ffff", "#1 hit", "rgb(256, 0, 0)", "rgb(1, 2)", "hsl(400, 10%, 10%)", "bad to the bone", "hex", "safari to hex"])
+func notColours(_ q: String) { #expect(calc.answer(q) == nil) }
+
+@Test func coloursSurviveARoundTrip() {
+    for n in stride(from: 0, through: 0xFFFFFF, by: 4099) {
+        let c = Colour(r: n >> 16, g: n >> 8 & 255, b: n & 255)
+        #expect(Colour.read(c.written(.hex).lowercased())?.colour == c)
+        #expect(Colour.read(c.written(.rgb))?.colour == c)
+    }
+    #expect(calc.answer("#ff8800")?.colour == 0xFF8800)
+    #expect(calc.answer("2+2")?.colour == nil)
+}
+
 @Test func currencyWithoutRates() {
     var c = calc
     c.rates = [:]

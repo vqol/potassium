@@ -10,7 +10,7 @@ struct FeaturesPage: View {
     private let launcher: [Row] = [
         .init(glyph: .folder, name: "search files", sub: "names, contents and folders", path: \.files),
         .init(glyph: .window, name: "windows and menus", sub: "switch windows, run any menu command", path: \.windows),
-        .init(glyph: .calc, name: "calculator", sub: "sums, units, time zones and dates", path: \.calculator),
+        .init(glyph: .calc, name: "calculator", sub: "sums, units, time zones, dates and colours", path: \.calculator),
         .init(glyph: .coin, name: "currency rates", sub: "downloads daily rates from the european central bank", path: \.rates),
         .init(glyph: .smile, name: "emoji and symbols", sub: "a picker, or type : in the launcher", path: \.emoji),
         .init(glyph: .text, name: "emoji as you type", sub: "type :smile in any app. nothing you type is kept", path: \.emojiTyping),
