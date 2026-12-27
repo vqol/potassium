@@ -1,5 +1,5 @@
 // "one, two, three": little 3d balloons in the bottom left corner, on the words. each is a fat tube round a few lines, ray marched.
-enum{PN=440,PX=128,PY=1392}; // size of the patch it draws in, and where the middle of it goes
+enum{PN=440,PX=112,PY=1478}; // size of the patch it draws in, and where the middle of it goes
 #define PS 58.f // pixels per unit. a number is about 2.4 tall
 typedef struct{float ax,ay,bx,by,ra,rb;}Seg;
 static Seg G[3][64];static int gn[3];
