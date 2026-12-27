@@ -70,6 +70,7 @@ anything still running, like a timer or a download, stays pinned to the top unti
 | `set the volume to 40%` | volume at 40% |
 | `what does ephemeral mean` | the definition, inside the launcher |
 | `copy text from the screen` | drag over anything to copy its text |
+| `left half` | the window in front fills that half |
 | `uninstall an app` | removes the app and the files it left behind |
 
 ### terminal
@@ -181,6 +182,7 @@ or type `wallpapers` in the launcher and press return on the one you want. they 
 | | |
 |---|---|
 | **clipboard history** | searchable, off by default, skips password managers |
+| **window snapping** | halves, corners, thirds, maximise and next screen. give any of them a shortcut in settings |
 | **notes** | a small floating window that saves as you type |
 | **mirror** | a camera check in the menu bar, with photos and video |
 | **mini browser** | open a link without leaving the launcher |
@@ -215,7 +217,7 @@ each one is asked for the first time a feature needs it.
 
 | permission | what for |
 |---|---|
-| accessibility | switching windows, typing into other apps |
+| accessibility | switching and snapping windows, typing into other apps |
 | automation | controlling your music, restart, emptying the bin |
 | files | finding your files |
 | audio | making the little bars move to your song. nothing is recorded |

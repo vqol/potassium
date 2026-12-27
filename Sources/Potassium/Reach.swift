@@ -75,6 +75,35 @@ enum Reach {
         AXUIElementSetAttributeValue(w.element, kAXMinimizedAttribute as CFString, w.minimised ? kCFBooleanFalse : kCFBooleanTrue)
     }
 
+    @MainActor static func frontWindow(pid: pid_t) -> AXUIElement? {
+        let root = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(root, 0.4)
+        return element(root, kAXFocusedWindowAttribute) ?? element(root, kAXMainWindowAttribute)
+    }
+
+    @MainActor static func isFullScreen(_ w: AXUIElement) -> Bool { value(w, "AXFullScreen") ?? false }
+
+    /// Counted from the top left of the first screen.
+    @MainActor static func frame(of w: AXUIElement) -> CGRect? {
+        var p: CFTypeRef?, s: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(w, kAXPositionAttribute as CFString, &p) == .success, AXUIElementCopyAttributeValue(w, kAXSizeAttribute as CFString, &s) == .success,
+              let p, let s, CFGetTypeID(p) == AXValueGetTypeID(), CFGetTypeID(s) == AXValueGetTypeID() else { return nil }
+        var at = CGPoint.zero, size = CGSize.zero
+        guard AXValueGetValue(p as! AXValue, .cgPoint, &at), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: at, size: size)
+    }
+
+    /// False when the app wouldn't have it moved.
+    @MainActor static func place(_ w: AXUIElement, _ r: CGRect) -> Bool {
+        var at = r.origin, size = r.size
+        guard let p = AXValueCreate(.cgPoint, &at), let s = AXValueCreate(.cgSize, &size) else { return false }
+        // size twice: macos trims a window to the screen it's on, which can change once it has moved
+        AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, s)
+        let moved = AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, p) == .success
+        AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, s)
+        return moved
+    }
+
     @MainActor static func front(_ pid: pid_t) {
         AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
         if let app = NSRunningApplication(processIdentifier: pid) { NSApp.yieldActivation(to: app); app.activate() }

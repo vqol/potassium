@@ -174,7 +174,7 @@ struct Command {
             return .close
         },
         Command(id: "command:activity", title: "activity monitor", sub: "what's using your mac", words: ["cpu", "memory", "kill process", "task manager"], glyph: .pulse, verb: "open", safe: true) { _ in NSWorkspace.outside?.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app")); return .close },
-    ] + Quick.commands
+    ] + Tiling.commands + Quick.commands
 
     private static func nudge(_ by: Int) -> Outcome {
         guard let v = System.volume, System.setVolume(v + by) else { HUD.show("this output has no volume control", bad: true); return .stay }

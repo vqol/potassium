@@ -51,6 +51,7 @@ private func read(_ s: String) -> Phrase? { Phrase.read(s, now: now, calendar: c
         ("turn on dark mode", .dark(true)), ("switch to light mode", .dark(false)), ("turn off dark mode", .dark(false)), ("pause the music", .play(false)), ("play some music", .play(true)), ("skip this song", .command("command:next")),
         ("what does ephemeral mean?", .define("ephemeral")), ("define petrichor", .define("petrichor")), ("download https://example.com/A.zip", .download("https://example.com/A.zip")),
         ("lock my mac", .command("command:lock")), ("will it rain today?", .command("command:weather")), ("how much battery is left", .command("command:batteries")),
+        ("move this window to the left", .command("command:tile-left")), ("snap window right", .command("command:tile-right")), ("maximise this window", .command("command:tile-fill")), ("send this window to the other screen", .command("command:tile-next")),
     ]
     for (s, p) in all { #expect(read(s) == p, "\(s)") }
 }

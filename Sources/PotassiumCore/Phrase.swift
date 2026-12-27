@@ -251,6 +251,11 @@ public enum Phrase: Equatable, Sendable {
         (/^(?:what's|what is) my ip(?: address)?$/, "ip"),
         (/^how fast is my (?:internet|wifi|wi-fi|connection)$|^test my (?:internet|wifi|wi-fi|connection)(?: speed)?$/, "speed"),
         (/^(?:what's|what is|when is|when's) my next (?:meeting|event|call)$/, "event"),
+        (/^(?:put|move|snap|send|tile) (?:this |the |my )?window (?:to |on )?(?:the )?left(?: half| side)?$/, "tile-left"),
+        (/^(?:put|move|snap|send|tile) (?:this |the |my )?window (?:to |on )?(?:the )?right(?: half| side)?$/, "tile-right"),
+        (/^(?:maximise|maximize) (?:this |the |my )window$|^make (?:this |the |my )window (?:bigger|full size|fill the screen)$/, "tile-fill"),
+        (/^(?:centre|center) (?:this |the |my )window$/, "tile-centre"),
+        (/^(?:put|move|send) (?:this |the |my )?window (?:to |on )?(?:the |my )?(?:other|next|second) (?:screen|display|monitor)$/, "tile-next"),
         (/^(?:close|quit) (?:all|all my|every|all of my) apps?$/, "quitall"),
     ]
 }

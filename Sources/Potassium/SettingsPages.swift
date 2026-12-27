@@ -9,7 +9,7 @@ struct FeaturesPage: View {
     private struct Row: Identifiable { let glyph: Glyph, name: String, sub: String; var path: WritableKeyPath<Prefs, Bool>?; var id: String { name } }
     private let launcher: [Row] = [
         .init(glyph: .folder, name: "search files", sub: "names, contents and folders", path: \.files),
-        .init(glyph: .window, name: "windows and menus", sub: "switch windows, run any menu command", path: \.windows),
+        .init(glyph: .window, name: "windows and menus", sub: "switch and snap windows, run any menu command", path: \.windows),
         .init(glyph: .calc, name: "calculator", sub: "sums, units, time zones, dates and colours", path: \.calculator),
         .init(glyph: .coin, name: "currency rates", sub: "downloads daily rates from the european central bank", path: \.rates),
         .init(glyph: .smile, name: "emoji and symbols", sub: "a picker, or type : in the launcher", path: \.emoji),
