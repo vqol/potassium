@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""song "title artist" [--list] [--pick N]   cover.jpg, lyrics.lrc (or .txt) and song.json into songs/<title - artist>/"""
+import argparse,json,pathlib,re,urllib.parse as u,urllib.request as r
+a=argparse.ArgumentParser(description=__doc__);a.add_argument('q');a.add_argument('--list',action='store_true');a.add_argument('--pick',type=int,default=1);o=a.parse_args()
+def get(url,raw=False):
+    with r.urlopen(r.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=20) as f: d=f.read()
+    return d if raw else json.loads(d)
+def tried(f):
+    try: return f()
+    except Exception: return None
+hits=get('https://api.deezer.com/search?q='+u.quote(o.q))['data']
+if not hits: raise SystemExit('nothing found')
+if o.list:
+    for i,h in enumerate(hits[:10],1): print(i,h['title'],'-',h['artist']['name'],'·',h['album']['title'],h['duration'],'s')
+    raise SystemExit
+if not 1<=o.pick<=len(hits): raise SystemExit(f'--pick 1 to {len(hits)}')
+h=hits[o.pick-1];t,ar=h['title'],h['artist']['name']
+def lrclib():
+    for x in get('https://lrclib.net/api/search?'+u.urlencode({'track_name':t,'artist_name':ar})):
+        if x.get('syncedLyrics') and abs(x['duration']-h['duration'])<4: return x['syncedLyrics']
+def netease():
+    for x in get('https://music.163.com/api/search/get?type=1&limit=10&s='+u.quote(f'{ar} {t}'))['result']['songs']:
+        if x['name'].lower()==t.lower() and any(y['name'].lower()==ar.lower() for y in x['artists']) and abs(x['duration']/1000-h['duration'])<4:
+            l=get(f"https://music.163.com/api/song/lyric?id={x['id']}&lv=1&tv=-1")['lrc']['lyric']
+            return '\n'.join(s for s in l.splitlines() if '作' not in s)
+lrc=tried(lrclib) or tried(netease);txt=None if lrc else tried(lambda:get(f'https://api.lyrics.ovh/v1/{u.quote(ar)}/{u.quote(t)}')['lyrics'])
+d=pathlib.Path(__file__).parent/'songs'/re.sub(r'[/:]','_',f'{t} - {ar}');d.mkdir(parents=True,exist_ok=True)
+(d/'cover.jpg').write_bytes(get(h['album']['cover_xl'],True))
+if lrc or txt:(d/('lyrics.lrc' if lrc else 'lyrics.txt')).write_text(lrc or txt)
+(d/'song.json').write_text(json.dumps({'title':t,'artist':ar,'album':h['album']['title'],'length':h['duration'],'isrc':h.get('isrc')},indent=1))
+print(d,'· timed lyrics' if lrc else '· lyrics, not timed' if txt else '· no lyrics found')
