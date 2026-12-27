@@ -95,47 +95,6 @@ function cover(el) { const d = E(el, `<div style="position:absolute;inset:0;over
 const prog = (el, x, y, w) => { const d = E(el, `<span style="width:32px"></span><div class=g style="height:5px;border-radius:3px;background:#ffffff2b;overflow:hidden"><div style="height:5px;border-radius:3px;background:#fff"></div></div><span style="width:36px;text-align:right"></span>`, `left:${x}px;top:${y}px;width:${w}px;height:14px;gap:9px;font-size:11.5px`, 'a r n'); const [a, b, c] = d.children; return s => { a.textContent = mmss(s); c.textContent = '-' + mmss(SONG.length - s); b.firstChild.style.width = s / SONG.length * 100 + '%' } }
 
 // ------------------------------------------------------------------ the desktop round it
-const CODE = `/// Eases a few numbers to where they're going, together.
-public struct Glide: Sendable {
-    public var to: [Double]
-    public private(set) var at: [Double]
-    /// How fast each one is going, a second.
-    public private(set) var speed: [Double]
-    private var lead: [Double], leadSpeed: [Double]
-
-    public var resting: Bool { at == to }
-
-    /// Straight there.
-    public mutating func jump() {
-        at = to; lead = to
-        speed = to.map { _ in 0 }; leadSpeed = speed
-    }
-
-    public mutating func step(_ time: Double, pace w: Double) {
-        guard time > 0, !resting else { return }
-        let n = max(1, Int((time * 480).rounded(.up)))
-        let dt = time / Double(n), e = exp(-w * dt)
-        for _ in 0..<n {
-            for i in at.indices {
-                follow(&lead[i], &leadSpeed[i], to[i])
-                follow(&at[i], &speed[i], lead[i])
-            }
-        }
-    }
-}`
-const tint = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(\/\/\/.*)|\b(public|private|struct|var|let|func|mutating|guard|else|return|for|in|set)\b|\b(Double|Int|Bool|Sendable|Glide)\b|\b(\d+)\b/g, (m, a, b, c) => a ? `<i style="font-style:normal;color:#7b828e">${m}</i>` : b ? `<i style="font-style:normal;color:#c79bd8">${m}</i>` : c ? `<i style="font-style:normal;color:#8ab8d8">${m}</i>` : `<i style="font-style:normal;color:#d9b98a">${m}</i>`)
-const lights = '<div class="a r lights"><i></i><i></i><i></i></div>'
-function desktop(app, win) {
-  const d = $('desk'); d.innerHTML = ''
-  if (win) {
-    E(d, `${lights}<div class=a style="left:0;right:0;top:13px;text-align:center;font-size:13px;font-weight:600;color:#c9cad0">Glide.swift</div><div class=a style="left:0;right:0;top:43px;height:1px;background:#ffffff12"></div><pre class=a style="left:18px;top:60px;font:400 12px/19px 'JetBrains Mono';font-variant-ligatures:none;color:#5b5f68;text-align:right;width:20px">${CODE.split('\n').map((_, i) => i + 1).join('\n')}</pre><pre class=a style="left:56px;top:60px;font:400 12px/19px 'JetBrains Mono';font-variant-ligatures:none;color:#d5d7dc">${tint(CODE)}</pre>`, 'left:96px;top:84px;width:640px;height:650px', 'a dwin')
-    const fold = n => `<div style="width:96px;text-align:center;font-size:12px;font-weight:400"><svg width=58 height=46 viewBox="0 0 58 46" style="margin:0 auto 7px"><defs><linearGradient id=fo x2=0 y2=1><stop stop-color="#9db4cc"/><stop offset=1 stop-color="#6f8aa6"/></linearGradient></defs><path d="M3 7a4 4 0 0 1 4-4h14l5 5h25a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#5d7690"/><path d="M3 15a3 3 0 0 1 3-3h46a3 3 0 0 1 3 3v24a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="url(#fo)"/></svg>${n}</div>`
-    E(d, `<div class=a style="left:0;top:0;bottom:0;width:158px;background:#ffffff09;border-right:1px solid #ffffff10"></div>${lights}<div class=a style="left:18px;top:52px;font-size:12.5px;font-weight:400;line-height:27px;color:#d0d1d6"><div style="font-size:11px;font-weight:600;color:#84858d">Favourites</div>${['folder Documents', 'tray Downloads', 'image Pictures', 'music Music'].map(s => { const [g, n] = s.split(' '); return `<div class=r style="gap:8px">${ic(g, 15, '#9fb4c9', 1.8)}${n}</div>` }).join('')}</div><div class=a style="left:180px;top:13px;font-size:13.5px;font-weight:600">Documents</div><div class=a style="left:176px;top:62px;width:400px;display:flex;flex-wrap:wrap;gap:26px 6px">${['Drafts', 'Recipes', 'Reading', 'House', 'Garden', 'Archive', 'Projects', 'Notes'].map(fold).join('')}</div>`, 'left:806px;top:196px;width:600px;height:430px', 'a dwin')
-  }
-  E(d, `<b style="font-weight:700;margin-right:21px">${app}</b>${['File', 'Edit', 'View', 'Go', 'Window', 'Help'].map(m => `<span style="margin-right:20px">${m}</span>`).join('')}<div class=g></div><img src="${R}Resources/art/eyes-white.svg" width=19 height=19 style="margin-right:17px"><svg width=17 height=13 viewBox="0 0 17 13" fill=none stroke=#fff stroke-width=1.7 stroke-linecap=round style="margin-right:16px"><path d="M1.200 4.600a10.300 10.300 0 0 1 14.600 0M3.800 7.400a6.600 6.600 0 0 1 9.400 0"/><circle cx=8.500 cy=10.600 r=1.100 fill=#fff stroke=none /></svg><svg width=26 height=12 viewBox="0 0 26 12" style="margin-right:16px"><rect x=.5 y=.5 width=22 height=11 rx=3.600 fill=none stroke=#ffffff88 /><rect x=2 y=2 width=15 height=8 rx=2.200 fill=#fff /><path d="M24 4.200v3.600c.9-.3 1.400-1 1.400-1.800s-.5-1.500-1.400-1.800z" fill=#ffffff88 /></svg><span class=n>Thu 8 Jan&ensp;19:41</span>`, '', 'a r').id = 'bar'
-  const ap = [['folder', '#8fa7c2,#5c7693'], ['globe', '#e9ebef,#b9bec8', '#39404d'], ['doc', '#f1efe9,#cfcabd', '#55503f'], ['music', '#d4737d,#a14653'], ['image', '#7f8b74,#566150'], ['calendar', '#f2f2f4,#cfd0d6', '#a04a4a'], ['term', '#3a3c44,#1c1d22'], ['gear', '#9a9ca4,#6a6c75']]
-  E(d, ap.map(([g, c, k]) => `<div style="background:linear-gradient(${c})">${ic(g, 25, k || '#fff', 1.7)}</div>`).join(''), '', 'a r').id = 'dock'
-}
 const POINTER = '<svg width=17 height=24 viewBox="0 0 17 24" style="filter:drop-shadow(0 1.500px 2px #0008)"><path d="M1 1v17.200l4.100-3.900 2.700 6.500 3.200-1.300-2.700-6.400h5.900z" fill=#000 stroke=#fff stroke-width=1.300 stroke-linejoin=round /></svg>'
 
 // ------------------------------------------------------------------ the sky: SkyScene.swift's own shader, moved from metal to webgl
@@ -361,22 +320,24 @@ function lock() {
 
 // ------------------------------------------------------------------ words under the picture
 const CAPS = [
-  [.9, 3.75, 'potassium, a native app for your mac'], [4.35, 6.3, 'press option and space'], [9.75, 11.9, 'it understands plain sentences'], [12.35, 14.5, 'timers show in the notch'],
-  [15.45, 18.1, 'anything still running stays pinned'], [18.8, 21.3, 'converted with daily rates'], [21.65, 24.1, 'point at the notch and it opens'], [24.5, 28.0, 'lyrics, timed word by word'],
-  [29.1, 34.8, 'claude, chatgpt, gemini, openrouter and ollama in one place'], [35.1, 39.3, 'the weather page draws the sky outside in 3d'], [39.7, 43.5, 'the same player and lyrics on the lock screen']]
-function caption(t) { const c = CAPS.find(c => t >= c[0] && t < c[1] + .3), el = $('cap'); if (!c || ENDS.some(e => t >= e && c[0] < e)) { show(el, 0); return 0 } const o = soft((t - c[0]) / .45) * (1 - soft((t - c[1]) / .3)); if (el.textContent != c[2]) el.textContent = c[2]; show(el, 1, o); return 1 }
+  [.9, 3.75, 'potassium, a native<br>app for your mac'], [4.35, 6.3, 'press option and space'], [9.75, 11.9, 'it understands plain sentences'], [12.35, 14.5, 'timers show in the notch'],
+  [15.45, 18.1, 'anything still running<br>stays pinned'], [18.8, 21.3, 'converted with daily rates'], [21.65, 24.1, 'point at the notch and it opens'], [24.5, 28.0, 'lyrics, timed word by word'],
+  [29.1, 34.8, 'claude, chatgpt, gemini, openrouter<br>and ollama in one place'], [35.1, 39.3, 'the weather page draws<br>the sky outside in 3d'], [39.7, 43.5, 'the same player and lyrics<br>on the lock screen']]
+function caption(t) { const c = CAPS.find(c => t >= c[0] && t < c[1] + .3), el = $('cap'); if (!c || ENDS.some(e => t >= e && c[0] < e)) { show(el, 0); return 0 } const o = soft((t - c[0]) / .45) * (1 - soft((t - c[1]) / .3)); if (el.dataset.t != c[2]) { el.dataset.t = c[2]; el.innerHTML = `<div>${c[2]}</div>` }; show(el, 1, o); return 1 }
 const ENDS = [T.keys, T.in, T.notch, T.ai, T.sky, T.lock, T.end]
 
 // ------------------------------------------------------------------ the camera
+// upright. s: pixels to a point. cx: the point across that's in the middle. top: where the screen's top edge sits, in pixels
 let K13, K18, wallNow = '', view = { s: 1 }
-const SW = 30.1
-function look(k, cx, cy) { const s = 1920 / (1512 * k); view = { s }; $('mac').style.transform = `matrix(${s},0,0,${s},${960 - cx * s},${540 - cy * s})` }
-const way = (shot, t) => { const [d, a, b, c, e] = { in: [3.4, 2.05, .7255, 3.9, .19], out: [3.6, .74, 2.05, 1.394, 3.9] }[shot], k = smooth(t / d); return [a * (b / a) ** k, 756, 491 + mix(c, e, k) * 1512 / SW] }  // the same sums as mac.py
+function look([s, cx, top], creep = 1) { s *= creep; view = { s }; const m = `matrix(${s},0,0,${s},${540 - cx * s},${top})`; $('mac').style.transform = m; $('body').style.transform = m }
 const pan = (a, b, k) => [a[0] * (b[0] / a[0]) ** k, mix(a[1], b[1], k), mix(a[2], b[2], k)]
+const FULL = [.548, 756, 592], HOME = [1.4, 756, 372], TYPE = [1.98, 642, 372], SUM = [1.67, 696, 372], NOTCH = [2.15, 760, 470], WIDE = [1.17, 756, 372]
 function pinned(c) { // the four corners of the screen, to a matrix
-  const [a, b, d, e] = c.map(([x, y]) => [x * 1920, y * 1080]), w = 1512, h = 982, sx = a[0] - b[0] + d[0] - e[0], sy = a[1] - b[1] + d[1] - e[1], x1 = b[0] - d[0], x2 = e[0] - d[0], y1 = b[1] - d[1], y2 = e[1] - d[1], q = x1 * y2 - x2 * y1, g = (sx * y2 - x2 * sy) / q, f = (x1 * sy - sx * y1) / q
+  const [a, b, d, e] = c.map(([x, y]) => [x * 1080, y * 1920]), w = 1512, h = 982, sx = a[0] - b[0] + d[0] - e[0], sy = a[1] - b[1] + d[1] - e[1], x1 = b[0] - d[0], x2 = e[0] - d[0], y1 = b[1] - d[1], y2 = e[1] - d[1], q = x1 * y2 - x2 * y1, g = (sx * y2 - x2 * sy) / q, f = (x1 * sy - sx * y1) / q
   $('mac').style.transform = `matrix3d(${(b[0] - a[0] + g * b[0]) / w},${(b[1] - a[1] + g * b[1]) / w},0,${g / w},${(e[0] - a[0] + f * e[0]) / h},${(e[1] - a[1] + f * e[1]) / h},0,${f / h},0,0,1,0,${a[0]},${a[1]},0,1)`; view = { s: .7 }
 }
+// the machine head on is one big picture, measured in the desktop's own points, so the camera moves both together
+async function body(n) { const im = $('body'); show(im, n); if (!n) return; const src = `build/plate/front/${n}.jpg`; if (im.getAttribute('src') != src) { im.src = src; const d = im.decode(); await (window.nearest ? d.catch(() => 0) : d) } const c = (window.FRONT || {})[n]; if (!c) return; const w = 1512 / (c[1][0] - c[0][0]), h = 982 / (c[3][1] - c[0][1]); im.style.cssText += `;width:${w}px;height:${h}px;left:${-c[0][0] * w}px;top:${-c[0][1] * h}px;transform-origin:${c[0][0] * w}px ${c[0][1] * h}px` }
 async function plate(shot, t) {
   const im = $('plate'); if (!shot) { show(im, 0); return } show(im, 1)
   const f = String(Math.max(0, Math.round(t * 60))).padStart(4, '0'), src = `build/plate/${shot}/${window.nearest ? window.nearest(shot, +f) : f}.png`
@@ -385,7 +346,7 @@ async function plate(shot, t) {
 }
 let CORNERS = {}
 async function wall(n, app, win) { const key = n + app + win; if (key == wallNow) return; wallNow = key; $('wall').src = `${R}wallpaper/${n}.jpg`; desktop(app, win); $('behind').src = `build/blur-${n}${win ? '-w' : ''}.jpg`; await $('wall').decode(); await $('behind').decode().catch(() => 0) }
-const HOME = [.7255, 756, 500.6], NOTCH = [.5, 758, 213], still = [[0, 'none']]
+const still = [[0, 'none']]
 let sky, at0 = 0
 function pointer(x, y, on = 1, press = 0) { const p = $('ptr'); show(p, on, on); p.style.transform = `translate(${x}px,${y}px) scale(${1 - .1 * press})` }
 const curve = (a, b, t, bend) => { const k = smooth(t), dx = b[0] - a[0], dy = b[1] - a[1], q = bend * Math.sin(Math.PI * k); return [a[0] + dx * k - dy * q, a[1] + dy * k + dx * q] }
@@ -393,33 +354,34 @@ const curve = (a, b, t, bend) => { const k = smooth(t), dx = b[0] - a[0], dy = b
 window.seek = async t => {
   const s = t < T.keys ? 'open' : t < T.in ? 'keys' : t < T.notch ? 'in' : t < T.ai ? 'notch' : t < T.sky ? 'ai' : t < T.lock ? 'sky' : t < T.end ? 'lock' : 'end'
   const la = $('la'), pages = n => { for (const k in L) show(L[k].el, k == n) }, open = (a, on) => { show(la, on, .4 + .6 * cl((t - a) / .09)) }
-  show($('mac'), s != 'end' && s != 'keys'); show($('end'), s == 'end'); show($('lock'), s == 'lock'); show($('desk'), s != 'lock'); show($('sky'), s == 'sky'); show(la, 0); pointer(0, 0, 0); let song = 0, shade = 0
-  $('plate').style.transform = ''
-  if (s == 'open') { await wall('silver', 'Editor', 1); N(t, 0, REST.none, [], still); await plate('open', t) }
-  if (s == 'keys') { await plate('keys', Math.min(t - T.keys, 113 / 60)); $('plate').style.transformOrigin = '30% 62%'; $('plate').style.transform = `scale(${1.02 + .035 * (t - T.keys) / 2.25})`; shade = .85 }
+  show($('mac'), s != 'end' && s != 'keys'); show($('end'), s == 'end'); show($('lock'), s == 'lock'); show($('desk'), s != 'lock'); show($('sky'), s == 'sky'); show(la, 0); pointer(0, 0, 0); let song = 0
+  $('plate').style.transform = ''; await body({ in: 'silver', notch: 'lilac', ai: 'ember', sky: 'silver', lock: 'glacier' }[s]); if (s != 'open' && s != 'keys') await plate()
+  if (s == 'open') { await wall('silver', 'TextEdit', 1); N(t, 0, REST.none, [], still); await plate('open', t) }
+  if (s == 'keys') { await plate('keys', Math.min(t - T.keys, 113 / 60)); $('plate').style.transformOrigin = '45% 60%'; $('plate').style.transform = `scale(${1.01 + .035 * (t - T.keys) / 2.25})` }
   if (s == 'in') {
-    await wall('silver', 'Editor', 1); const u = t - T.in; let v = way('in', u), up = smooth((t - T.up) / 1.15), dn = smooth((t - T.down) / 1.15)
-    if (v[0] >= .97) await plate('in', u); else await plate()
-    v = pan(v, NOTCH, up * (1 - dn)); v[0] *= 1 - .03 * soft((t - 16) / 5.3); look(...v)
+    await wall('silver', 'TextEdit', 1); const u = t - T.in, up = smooth((t - T.up) / 1.15), dn = smooth((t - T.down) / 1.15)
+    // in to the launcher, closer for the typing, up to the notch, back, and closer again
+    let v = pan(FULL, HOME, smooth(u / 2.4)); v = pan(v, TYPE, smooth((t - 8.35) / 1.5)); v = pan(v, NOTCH, up); v = pan(v, HOME, dn); v = pan(v, SUM, smooth((t - 17.35) / 1.5)); v[0] *= 1 + .0028 * Math.max(0, u - 1.5); look(v)
     const first = t < T.go1 + .02; if (first ? u >= .05 : t >= T.again) { open(first ? T.in + .05 : T.again, 1); pages(first ? 'one' : 'two'); L[first ? 'one' : 'two'].go(t) }
-    const a = T.go1 + .05; N(t, 0, REST.none, [[a, REST.notice, 27], [a + 2.2, REST.timer, 27]], [[0, 'none'], [a, 'notice'], [a + 2.2, 'timer']]); shade = soft((t - 9.4) / .6)
+    const a = T.go1 + .05; N(t, 0, REST.none, [[a, REST.notice, 27], [a + 2.2, REST.timer, 27]], [[0, 'none'], [a, 'notice'], [a + 2.2, 'timer']])
   }
   if (s == 'notch') {
-    await wall('lilac', 'Music', 0); await plate(); const u = t - T.notch; song = 13.1 + u; look(...pan([.70, 756, 298], [.625, 756, 266], soft(u / 7.5)))
-    const a = T.point, b = T.leave; N(t, song, REST.lyrics, [[a, REST.near, 27], [a + .06, REST.open, 22], [b, REST.lyrics, 25]], [[0, 'lyrics']])
-    const p = t < 25.8 ? curve([1010, 520], [812, 20], (t - 22.05) / 1.06, .12) : curve([694, 74], [1040, 420], (t - 27.5) / 1.0, -.1), rest = curve([812, 20], [694, 74], (t - 23.7) / 1.1, .1); pointer(...(t < 23.4 ? p : t < 27.5 ? rest : p), 1); shade = .75
+    await wall('lilac', 'Music', 0); const u = t - T.notch; song = 13.1 + u
+    look(pan(pan([1.13, 756, 520], [1.16, 756, 520], soft(u / 3)), [1.72, 924, 520], smooth((t - 24.15) / 1.7)), 1 + .004 * Math.max(0, u - 3))
+    const a = T.point; N(t, song, REST.lyrics, [[a, REST.near, 27], [a + .06, REST.open, 22]], [[0, 'lyrics']])
+    const p = curve([1010, 430], [812, 20], (t - 22.05) / 1.06, .12), rest = curve([812, 20], [712, 74], (t - 23.6) / 1.0, .1); pointer(...(t < 23.4 ? p : rest), 1)
   }
-  if (s == 'ai') { await wall('ember', 'Editor', 0); await plate(); look(...pan([.76, 756, 505], [.7155, 756, 500], soft((t - T.ai) / 6))); open(0, 1); pages('chat'); L.chat.go(t); N(t, 0, REST.none, [], still); shade = 1 }
+  if (s == 'ai') { await wall('ember', 'Finder', 0); look(pan([1.36, 756, 372], [1.72, 688, 372], smooth((t - T.send + .1) / 1.5)), 1 + .004 * (t - T.ai)); open(0, 1); pages('chat'); L.chat.go(t); N(t, 0, REST.none, [], still) }
   if (s == 'sky') {
-    await wall('silver', 'Editor', 0); await plate(); const u = t - T.sky; look(...pan([.735, 756, 502], [.69, 756, 499], soft(u / 4.5))); open(0, 1); pages('sky'); L.sky.go(t); N(t, 0, REST.none, [], still); sky(22 + u, view.s * (window.DPR || devicePixelRatio), [mix(-.25, .25, soft(u / 4)), .1]); shade = 1
+    await wall('silver', 'Finder', 0); const u = t - T.sky; look(pan([1.35, 756, 372], [1.43, 756, 372], soft(u / 4.5))); open(0, 1); pages('sky'); L.sky.go(t); N(t, 0, REST.none, [], still); sky(22 + u, view.s * (window.DPR || devicePixelRatio), [mix(-.25, .25, soft(u / 4.5)), .1])
   }
   if (s == 'lock') {
-    await wall('glacier', '', 0); const o = t - T.out; song = 45.1 + t - T.lock; const v = way('out', o); if (v[0] >= .97) await plate('out', o); else await plate(); look(...v); K(t, song); N(t, 0, REST.lock, [], [[0, 'lock']])
-    const p = t < T.words + .5 ? curve([900, 860], [608, 744], (t - 40.35) / 1.15, .1) : curve([608, 744], [660, 850], (t - T.words - .6) / .9, 0), press = soft((t - T.words + .09) / .09) * (1 - soft((t - T.words) / .14)); pointer(...p, t > 40.1 && t < 43.6 ? cl((t - 40.1) / .2) * (1 - soft((t - 43.2) / .4)) : 0, press); shade = soft((t - 39.3) / .1) * (1 - soft((t - 43.5) / .5)) * .85
+    await wall('glacier', '', 0); song = 45.1 + t - T.lock; look(pan(pan([1.42, 756, 372], WIDE, smooth((t - T.words + .25) / 1.1)), FULL, smooth((t - T.out) / 2.6)), 1 + .004 * (t - T.lock) * (1 - smooth((t - T.out) / 2.6))); K(t, song); N(t, 0, REST.lock, [], [[0, 'lock']])
+    const p = t < T.words + .5 ? curve([900, 860], [608, 744], (t - 40.35) / 1.15, .1) : curve([608, 744], [660, 850], (t - T.words - .6) / .9, 0), press = soft((t - T.words + .09) / .09) * (1 - soft((t - T.words) / .14)); pointer(...p, t > 40.1 && t < 43.6 ? cl((t - 40.1) / .2) * (1 - soft((t - 43.2) / .4)) : 0, press)
   }
-  if (s == 'end') { await plate(); const u = t - T.end;[...$('end').children].forEach((e, i) => { const k = soft((u - .15 - [0, .1, .3, .55][i]) / .7); e.style.opacity = k }) }
-  const c = caption(t); $('shade').classList.toggle('deep', t > T.up + .4 && t < T.down + .4); show($('shade'), shade > 0 && (s == 'keys' || c || s != 'open'), shade)
-  const veil = Math.max(1 - soft(t / 1.1), s == 'lock' ? soft((t - T.end + .75) / .7) : 0, soft((t - T.stop + .7) / .6)); show($('veil'), veil > 0, veil)
+  if (s == 'end') { const u = t - T.end;[...$('end').children].forEach((e, i) => { e.style.opacity = soft((u - .15 - [0, .1, .3, .55][i]) / .7) }) }
+  caption(t); show($('shade'), s == 'keys')
+  const veil = Math.max(1 - soft(t / 1.1), s == 'lock' ? soft((t - T.end + .6) / .55) : 0, soft((t - T.stop + .7) / .6)); show($('veil'), veil > 0, veil)
 }
 function pencil(text, font, target) { pen.font = font; pen.letterSpacing = '0px'; return (target - pen.measureText(text).width) / text.length }
 window.ready = (async () => {
@@ -428,6 +390,6 @@ window.ready = (async () => {
   K18 = pencil('search for apps and commands…', '400 18px Inter', 265.5); K13 = 0; const K14 = pencil('yours, and your claude and codex sessions', '500 14px Inter', 291.7); console.log('k14', K14); document.body.style.setProperty('--k14', K14 + 'px'); document.body.style.setProperty('--k18', K18 + 'px'); document.body.style.setProperty('--k13', K13 + 'px')
   for (const f in (window.PLATES || {})) CORNERS = window.PLATES[f] && f == 'open' ? window.PLATES[f] : CORNERS
   E($('ptr'), POINTER); launcher(); notch(); lock(); sky = skies($('sky'))
-  $('end').innerHTML = `<img class=a src="${R}Resources/art/mark-white.svg" style="left:868px;top:262px;width:184px"><div class=a style="left:0;right:0;top:470px;text-align:center;font:600 104px/120px 'Inter Display';letter-spacing:-.04em">potassium</div><div class=a style="left:0;right:0;top:612px;text-align:center;font:500 35px/46px 'Inter Display';letter-spacing:-.014em;color:#b4b4bb">a launcher, a live notch, a better lock screen and ai chats</div><div class=a style="left:0;right:0;top:762px;text-align:center;font:500 31px/42px 'Inter Display';letter-spacing:-.008em">github.com/vqol/potassium<div style="font-size:24px;line-height:44px;color:#8b8b94;letter-spacing:0">open source. macos 26, apple silicon</div></div>`
+  $('end').innerHTML = `<img class=a src="${R}Resources/art/mark-white.svg" style="left:430px;top:520px;width:220px"><div class=a style="left:0;right:0;top:770px;text-align:center;font:600 132px/150px 'Inter Display';letter-spacing:-.04em">potassium</div><div class=a style="left:0;right:0;top:948px;text-align:center;font:500 46px/62px 'Inter Display';letter-spacing:-.014em;color:#c3c3ca">a launcher, a live notch,<br>a better lock screen and ai chats</div><div class=a style="left:0;right:0;top:1170px;text-align:center;font:500 44px/60px 'Inter Display';letter-spacing:-.01em">github.com/vqol/potassium<div style="font-size:32px;line-height:60px;color:#9a9aa3;letter-spacing:0">open source. macos 26, apple silicon</div></div>`
   await Promise.all([...document.images].filter(i => i.getAttribute('src')).map(i => i.decode().catch(() => 0)))
 })()

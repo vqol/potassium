@@ -1,5 +1,5 @@
 # the machine: a laptop modelled and lit from scratch, rendered with cycles on the cpu.
-# python mac.py <shot> <from> <to> [scale%] [samples]    one shot's frames, into build/plate/<shot>/
+# python mac.py <shot> <from> <to> [scale%] [samples]    one shot's frames, into build/plate/<shot>/. shots: open, keys, front-<wallpaper>
 # every frame also writes where the four corners of the screen are, so the page can lay the desktop on it exactly.
 import bpy, math, sys, os, json
 from mathutils import Vector, Matrix
@@ -26,16 +26,12 @@ def head(dist, drop=0): return MID + OUTW * dist - UP * drop, MID - UP * drop
 def cam(shot, t):
     if shot == 'open':                       # comes round to the front, slowly
         k = t / 5.2
-        return orbit(mix(-33, -20, k), mix(15, 12.5, k), mix(121, 106, k), Vector((-1.6, -.6, 6.5)))
+        return orbit(mix(-33, -20, k), mix(15, 12.5, k), mix(121, 106, k), Vector((-.9, -.6, 6.5)))
     if shot == 'keys':
         return orbit(-13, 36, 21.5, Vector((-4.5, -.7, H)))      # held still. the page pushes in on it
-    # straight at the screen. the page has the same sums, for when the edges of the screen have left the frame
-    k, drop = way(shot, t)
-    return head(FILL * k, drop)
-def way(shot, t):
-    if shot == 'in': e = ease(t / 3.4); a, b, c, d = 2.05, .7255, 3.9, .19
-    else: e = ease(t / 3.6); a, b, c, d = .74, 2.05, 1.394, 3.9
-    return a * (b / a) ** e, mix(c, d, e)     # how many screens wide the frame is, and how far below the middle, in cm
+    # head on. one still, seen from far enough back that the page can zoom all the way in on it
+    return head(FILL * 2.05, 3.9)
+FRONT = 2000 / 1512                          # how many screens wide the head-on still is
 def press(shot, t):                          # option goes down, then space, then both come up
     if shot != 'keys': return 0, 0
     f = lambda a, b: soft((t - a) / .09) * (1 - soft((t - b) / .14))
@@ -168,7 +164,7 @@ def build(shot):
     scr = bpy.data.objects.new('scr', me); bpy.context.collection.objects.link(scr); stand(scr, LOW + SH / 2, .02)
     sm = bpy.data.materials.new('scr'); sm.use_nodes = True; nt = sm.node_tree; nt.nodes.clear()
     em, out, im = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeTexImage')
-    pic = HERE + '/build/desk-%s.jpg' % ('lock' if shot == 'out' else 'one')
+    pic = HERE + '/build/desk-%s.jpg' % (shot[6:] if shot.startswith('front') else 'silver')
     if os.path.exists(pic): im.image = bpy.data.images.load(pic); nt.links.new(im.outputs[0], em.inputs[0])
     else: em.inputs[0].default_value = (.3, .32, .36, 1)
     em.inputs[1].default_value = 1.7; nt.links.new(em.outputs[0], out.inputs[0]); me.materials.append(sm)
@@ -187,7 +183,7 @@ def build(shot):
     area((-10, -74, 9), (0, -10, 1), 90, 10, 5200, (.95, .97, 1))      # low, for the front edge
     area((0, -30, 78), (0, -2, 0), 52, 34, 9000)                      # over the keyboard
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.0045, .0046, .0052, 1)
-    c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(co); sc.camera = co; c.lens = LENS; c.sensor_width = SENSOR; c.clip_end = 2000
+    c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(co); sc.camera = co; c.lens = LENS; c.sensor_width = SENSOR; c.sensor_fit = 'HORIZONTAL'; c.lens = {'open': 89, 'keys': 63}.get(shot, LENS * 2.05 / FRONT); c.clip_end = 2000
     if shot in ('keys',): c.dof.use_dof = True; c.dof.aperture_fstop = .55
     return sc, co, moving
 
@@ -196,28 +192,36 @@ def corners(sc, co):
     bpy.context.view_layer.update()
     return [[(v := wv(sc, co, MID + Vector((1, 0, 0)) * x * SW / 2 + UP * y * SH / 2)).x, 1 - v.y] for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
 
+def tidy(path):
+    "the light along the top of the lid is thinner than a pixel, so it comes out ragged. evened out along its length, and a jpg the page can load"
+    import numpy as np; from PIL import Image
+    p = np.asarray(Image.open(path + '.png').convert('RGB')).astype(np.float32); c = json.load(open(path + '.json')); h, w = p.shape[:2]
+    top, l, r = int(c[0][1] * h), int(c[0][0] * w), int(c[1][0] * w); pad = int(.012 * w); a, b = l + pad, r - pad
+    y0, y1 = top - int(.035 * w), top - int(.004 * w); band = p[y0:y1, a:b]; n = int(.09 * w); k = np.ones(n) / n
+    flat = np.stack([[np.convolve(np.pad(row[:, i], n // 2, 'edge'), k, 'valid')[:b - a] for i in range(3)] for row in band]).transpose(0, 2, 1)
+    f = np.clip(np.minimum(np.arange(b - a), np.arange(b - a)[::-1]) / (.03 * w), 0, 1)[None, :, None]
+    out = p.copy(); out[y0:y1, a:b] = (band * (1 - f) + flat * f) * (1 - .35 * f); Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(path + '.jpg', quality=96, subsampling=0)
+
 def main():
     shot, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); pct = int(sys.argv[4]) if len(sys.argv) > 4 else 100; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 64
     every = int(sys.argv[6]) if len(sys.argv) > 6 else 1
     sc, co, moving = build(shot)
     sc.render.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = spp; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.use_adaptive_sampling = True; y.adaptive_threshold = .02
     y.max_bounces = 5; y.diffuse_bounces = 2; y.glossy_bounces = 4; y.caustics_reflective = False; y.seed = 0; y.use_animated_seed = False
-    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, pct
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, pct
     sc.render.use_persistent_data = True; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.compression = 20; sc.render.dither_intensity = 1.6
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .0
-    os.makedirs(OUT + shot, exist_ok=True); 
+    os.makedirs(OUT + ('front' if shot.startswith('front') else shot), exist_ok=True)
     if shot == 'keys': co.data.dof.focus_distance = 1
     same = {}
     for f in range(a, b, every):
         t = f / FPS; loc, to = cam(shot, t); co.location = loc
-        if shot in ('in', 'out'): co.matrix_world = Matrix.Translation(loc) @ Matrix((Vector((1, 0, 0)), UP, OUTW)).transposed().to_4x4()
+        if shot.startswith('front'): co.matrix_world = Matrix.Translation(loc) @ Matrix((Vector((1, 0, 0)), UP, OUTW)).transposed().to_4x4()
         else: co.rotation_euler = (to - loc).to_track_quat('-Z', 'Y').to_euler()
         if co.data.dof.use_dof: co.data.dof.focus_distance = (Vector((-5.0, -1.4, H)) - loc).length
         for (name, ps), d in zip(moving.items(), press(shot, t)):
             for p, z in ps: p.location.z = z - .075 * d
-        path = OUT + '%s/%04d' % (shot, f)
-        # past the edges of the screen there's only the desktop, which the page draws
-        if shot in ('in', 'out') and way(shot, t)[0] < .97: continue
+        path = OUT + ('front/' + shot[6:] if shot.startswith('front') else '%s/%04d' % (shot, f))
         # the camera is still here, so only draw what's new
         if shot == 'keys':
             d = '%.3f-%.3f' % press(shot, t)
@@ -226,4 +230,5 @@ def main():
         json.dump(corners(sc, co), open(path + '.json', 'w'))
         if os.path.exists(path + '.png') and every == 1: continue
         sc.render.filepath = path + '.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(path + '.tmp.png', path + '.png')
+        if shot.startswith('front'): tidy(path)
 if __name__ == '__main__': main()
