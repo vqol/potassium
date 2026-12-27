@@ -4,7 +4,7 @@ import SwiftUI
 
 /// One row in the launcher.
 struct Item: Identifiable {
-    enum Picture { case glyph(Glyph), file(String), text(String), logo(String), image(NSImage), colours(UInt32, UInt32) }
+    enum Picture { case glyph(Glyph), file(String), text(String), logo(String), image(NSImage), photo(NSImage), colours(UInt32, UInt32) }
     let id: String
     var title: String
     var sub = ""
@@ -103,6 +103,14 @@ struct Sheet {
         copy(s)
         NSPasteboard.general.setString("", forType: .init("org.nspasteboard.ConcealedType"))
         Launcher.shared.seenClip = NSPasteboard.general.changeCount
+    }
+    /// False when the file has gone.
+    static func copy(picture: URL) -> Bool {
+        guard let d = try? Data(contentsOf: picture) else { return false }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(d, forType: .png)
+        Launcher.shared.seenClip = NSPasteboard.general.changeCount
+        return true
     }
     static func copy(file: String) {
         NSPasteboard.general.clearContents()

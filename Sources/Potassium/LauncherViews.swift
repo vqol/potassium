@@ -437,6 +437,7 @@ private struct RowPicture: View {
         case .logo(let n): AILogo(name: n, size: size * 0.6).frame(width: size, height: size).background(Theme.tileTop, in: .rect(cornerRadius: size * 0.27))
         case .text(let t): Text(t).font(.system(size: size * 0.77)).frame(width: size, height: size)
         case .image(let i): DrawnTile(image: i, size: size)
+        case .photo(let i): Image(nsImage: i).resizable().aspectRatio(contentMode: .fill).frame(width: size, height: size).clipShape(.rect(cornerRadius: size * 0.27)).overlay(RoundedRectangle(cornerRadius: size * 0.27).strokeBorder(Theme.over(0.2)))
         case .colours(let a, let b): Circle().fill(Color(hex: b)).frame(width: size * 0.42).frame(width: size, height: size).background(Color(hex: a), in: .rect(cornerRadius: size * 0.27)).overlay(RoundedRectangle(cornerRadius: size * 0.27).strokeBorder(Theme.over(0.2)))
         }
     }

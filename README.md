@@ -181,8 +181,8 @@ or type `wallpapers` in the launcher and press return on the one you want. they 
 
 | | |
 |---|---|
-| **clipboard history** | searchable, off by default, skips password managers |
 | **window snapping** | halves, corners, thirds, maximise and next screen. give any of them a shortcut in settings |
+| **clipboard history** | text and pictures, searchable, off by default, skips password managers |
 | **notes** | a small floating window that saves as you type |
 | **mirror** | a camera check in the menu bar, with photos and video |
 | **mini browser** | open a link without leaving the launcher |

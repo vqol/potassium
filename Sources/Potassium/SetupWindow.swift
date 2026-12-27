@@ -207,7 +207,7 @@ private struct PickStep: View {
         (.search, "search files", "find and preview anything on this mac", \.files), (.window, "windows and menus", "switch windows, run any menu command", \.windows),
         (.calc, "calculator", "sums, units, time zones and dates", \.calculator), (.coin, "currency rates", "downloads daily rates from the european central bank", \.rates),
         (.smile, "emoji and symbols", "a picker, right in the launcher", \.emoji), (.text, "emoji as you type", "type :smile in any app. nothing you type is kept", \.emojiTyping),
-        (.notch, "notch", "music, calendar, files, your mac and tools", \.notch), (.clip, "clipboard history", "text you copy, kept on this mac", \.clipboard),
+        (.notch, "notch", "music, calendar, files, your mac and tools", \.notch), (.clip, "clipboard history", "text and pictures you copy, kept on this mac", \.clipboard),
         (.close, "quit on close", "closing an app’s last window quits it", \.quitOnClose), (.lyrics, "lyrics", "sends song and artist to lrclib.net to find them", \.lyrics),
     ]
     private let later: [(Glyph, String, String)] = [

@@ -569,6 +569,7 @@ final class Launcher {
         let q = trimmed.lowercased()
         let hits = Clips.shared.all.filter { q.isEmpty || $0.text.lowercased().contains(q) }
         let item: (Clips.Entry) -> Item = { [weak self] e in
+            if let p = e.picture { return self?.pictureItem(e, p) ?? Item(id: "clip:" + e.id, title: e.text) }
             let line = String(e.text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " "))
             return Item(id: "clip:" + e.id, title: line, sub: e.app, kind: e.at.formatted(.relative(presentation: .numeric, unitsStyle: .narrow)), picture: .glyph(WebAddress.url(from: e.text) == nil ? .text : .link), actions: { () -> [Action] in
                 var out = [Action(id: "copy", title: "copy", glyph: .copy, key: .enter) { Clip.copy(e.text); HUD.show("copied"); return .close }]
@@ -577,13 +578,29 @@ final class Launcher {
                     out[1].key = .char("c", .command)
                 }
                 if let u = WebAddress.url(from: e.text) { out.insert(Self.peekAction(u), at: 1) }
-                out.append(Action(id: "pin", title: e.pinned ? "unpin" : "pin", glyph: .tag, key: .char("p", [.command, .shift])) { Clips.shared.pin(e.id); return .reload })
-                out.append(Action(id: "delete", title: "delete", glyph: .trash, key: .char("x", .control), danger: true) { Clips.shared.remove(e.id); return .reload })
-                out.append(Action(id: "wipe", title: "clear all history", glyph: .trash, danger: true, confirm: true) { Clips.shared.clear(); return .reload })
-                return out
+                return out + Self.keeping(e)
             })
         }
         return sect("pinned", hits.filter(\.pinned).map(item)) + sect("copied", Array(hits.filter { !$0.pinned }.prefix(60)).map(item))
+    }
+
+    /// What you can do with anything in clipboard history.
+    private static func keeping(_ e: Clips.Entry) -> [Action] {
+        [Action(id: "pin", title: e.pinned ? "unpin" : "pin", glyph: .tag, key: .char("p", [.command, .shift])) { Clips.shared.pin(e.id); return .reload },
+         Action(id: "delete", title: "delete", glyph: .trash, key: .char("x", .control), danger: true) { Clips.shared.remove(e.id); return .reload },
+         Action(id: "wipe", title: "clear all history", glyph: .trash, danger: true, confirm: true) { Clips.shared.clear(); return .reload }]
+    }
+
+    private func pictureItem(_ e: Clips.Entry, _ name: String) -> Item {
+        let file = ClipPictures.file(name)
+        return Item(id: "clip:" + e.id, title: e.text, sub: e.app, kind: e.at.formatted(.relative(presentation: .numeric, unitsStyle: .narrow)), picture: ClipPictures.thumb(name).map { .photo($0) } ?? .glyph(.image), actions: { [weak self] () -> [Action] in
+            [Action(id: "copy", title: "copy", glyph: .copy, key: .enter) {
+                guard Clip.copy(picture: file) else { HUD.show("that picture has gone", bad: true); return .stay }
+                HUD.show("copied")
+                return .close
+            },
+             Action(id: "look", title: "quick look", glyph: .eye, key: .char("y", .command)) { self?.peek(file.path); return .stay }] + Self.keeping(e)
+        })
     }
 
     #if DEBUG

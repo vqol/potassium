@@ -37,7 +37,7 @@ struct FeaturesPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 group("general") {
                     row(.init(glyph: .search, name: "launcher", sub: "search, sums and commands", path: \.launcher), caps: p.launcherKey.caps, white: true)
-                    row(.init(glyph: .clip, name: "clipboard history", sub: "text you copy, kept on this mac", path: \.clipboard))
+                    row(.init(glyph: .clip, name: "clipboard history", sub: "text and pictures you copy, kept on this mac", path: \.clipboard))
                     row(.init(glyph: .notch, name: "notch", sub: "music, calendar, files, your mac and tools", path: \.notch), last: true)
                 }
                 group("in the launcher") {
