@@ -8,7 +8,7 @@
   const words = k => k.map(x => x.c).join(''), Q = words(K1), Q2 = words(K2), OLD = 'what should i ask before renting a flat?'
   window.promo = { bar: BAR, stop: C.stop, keys: [...K1, ...K2, ...K3].map(k => k.t).filter(t => t > 0), arrows: [C.down1, C.down2], enter: [C.ask, C.send, C.open], combo: [C.all], clicks: [C.who, C.pick], turns: TURN.slice(1) }
 
-  const PAGES = [['#e8ebe9', 'one place<br>to ask', 'type it in the launcher, press return'], ['#e2e9ef', 'the answer,<br>as it’s written', 'in a chat that’s saved on your mac'], ['#efe9e1', 'change who<br>answers', 'and the same chat carries on'], ['#e5ebe2', '<span style="letter-spacing:.05em">f</span>ind an<br>old chat', 'claude code and codex sessions too'], ['#f0efec', '', '']]
+  const PAGES = [['#e8ebe9', 'one place<br>to ask', 'type it in the launcher, press return'], ['#e2e9ef', 'the answer,<br>as it’s written', 'in a chat that’s saved on your mac'], ['#efe9e1', 'change who<br>answers', 'and the same chat carries on'], ['#e5ebe2', '<span style="letter-spacing:.02em">f</span>ind an<br>old chat', 'claude code and codex sessions too'], ['#f0efec', '', '']]
   Object.assign(G, { eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' })
   const logoRow = (l, t, sub, on, when) => `<div class="row r${on ? ' on' : ''}"><div style="width:22px;display:grid;place-items:center">${logo(l, 17)}</div><span>${t}</span><span class=dim>${sub}</span><div class=g></div><span class=dim>${when}</span></div>`
   const foot2 = (pic, name, verb) => foot('plus', name, verb, 0).replace(/<div class=tile.*?<\/svg><\/div>/s, pic)
