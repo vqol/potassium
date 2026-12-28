@@ -55,10 +55,11 @@ for k, n in enumerate((62, 69, 74, 78)): put(mus, key(n, 3.6, .8), end + .1 + k 
 
 # ------------------------------------------------ or the real song, if build/song/track.wav is there (48k stereo, kept out of git)
 # in time with the lyrics on screen: 13.1s in at the notch, 44.814s in at the lock screen. the skip between is 8 bars, so the beat never trips
-if os.path.exists('build/song/track.wav'):
+real = os.path.exists('build/song/track.wav')
+if real:
     tr = wavfile.read('build/song/track.wav')[1].astype(float); bar = 60 / 140 * 4; zero = T['notch'] - 13.1; cut = 27.40; f = .03
-    mus[:] = 0; wet[:] = 0; put(mus, pad([50, 57, 62, 66], zero - bar + .5, 700), 0, .115, send=.5)
-    for a, b, at in ((0, bar, zero - bar), (0, cut, zero), (cut + 8 * bar, 44.814 + T['stop'] - T['lock'], zero + cut)):   # its first bar twice, so it lands as the launcher opens
+    mus[:] = 0; wet[:] = 0
+    for a, b, at in ((0, bar * .75, zero - bar * 4.75), (0, bar * 4, zero - bar * 4), (0, cut, zero), (cut + 8 * bar, 44.814 + T['stop'] - T['lock'], zero + cut)):   # its intro is a four bar loop: three beats of it, then all of it, then the song from the top. it's there from the first frame
         x = tr[int(a * R):int((b + f) * R)].copy(); k = int(f * R); r = np.linspace(0, np.pi / 2, k)[:, None]
         if a: x[:k] *= np.sin(r)
         x[-k:] *= np.cos(r); x = x[:len(mus) - int(at * R)]; put(mus, x, at, .34)
@@ -76,13 +77,13 @@ for w in ev['enter']: put(fx, press(.82, .13), w, .15, .15, .12)
 for w in ev['open']: put(fx, air(.30, 350, 1500), w - .04, .05, send=.3)
 put(fx, air(.42, 240, 1100), ev['notch'] - .02, .075, send=.3); put(fx, air(.36, 220, 900), ev['shut'], .05, send=.3)
 put(fx, up(), ev['click'] - .02, .09); put(fx, up(), ev['click'] + .07, .05); put(fx, air(.55, 260, 1200), ev['click'], .055, send=.3)
-for k, n in enumerate((81, 88)): put(fx, key(n, 1.2, .5), ev['set'] + k * .11, .055, .1, .5)
+for k, n in enumerate(() if real else (81, 88)): put(fx, key(n, 1.2, .5), ev['set'] + k * .11, .055, .1, .5)
 n = rng.normal(size=(int((T['lock'] - T['sky']) * R), 2)); rain = bp(n, 900, 6500) * .30 + bp(n, 250, 900) * .28       # the weather page, behind glass
 put(fx, edge(rain, .35, .3), T['sky'], .035)
 for _ in range(90): t = tt(.03); put(fx, np.sin(2 * np.pi * rng.uniform(1400, 3400) * t) * np.exp(-t * 190), T['sky'] + rng.uniform(.2, T['lock'] - T['sky'] - .3), rng.uniform(.002, .009), rng.uniform(-.8, .8), .4)
 
 ir = rng.normal(size=(int(2.6 * R), 2)) * np.exp(-tt(2.6) * 2.6)[:, None]; ir = hp(lp(ir, 4200, 1), 220); ir[:int(.018 * R)] = 0; ir /= np.sqrt((ir ** 2).sum(0))
 rev = np.stack([fftconvolve(wet[:, c], ir[:, c])[:len(wet)] for c in (0, 1)], 1)
-mix = hp(mus * .9 + fx * 1.15 + rev * .30, 28)[:N]; t = np.arange(N) / R; mix *= (np.clip(t / .5, 0, 1) * np.clip((T['stop'] - t) / 1.4, 0, 1) ** 1.3)[:, None]
+mix = hp(mus * .9 + fx * 1.15 + rev * .30, 28)[:N]; t = np.arange(N) / R; mix *= (np.clip(t / (.003 if real else .5), 0, 1) * np.clip((T['stop'] - t) / 1.4, 0, 1) ** 1.3)[:, None]
 mix = np.tanh(mix / np.abs(mix).max() * 1.15) / 1.15
 wavfile.write('build/raw.wav', R, (mix * .8).astype(np.float32))
