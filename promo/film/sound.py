@@ -59,14 +59,14 @@ real = os.path.exists('build/song/track.wav')
 if real:
     tr = wavfile.read('build/song/track.wav')[1].astype(float); bar = 60 / 140 * 4; zero = T['notch'] - 13.1; cut = 27.40; f = .03
     mus[:] = 0; wet[:] = 0
-    for a, b, at in ((0, bar * 4, zero - bar * 4), (0, cut, zero), (cut + 8 * bar, 44.814 + T['stop'] - T['lock'], zero + cut)):   # its intro is a four bar loop: once through, then the song from the top
+    for a, b, at in ((0, bar, zero - bar * 3), (bar * 2, bar * 4, zero - bar * 2), (0, cut, zero), (cut + 8 * bar, 44.814 + T['stop'] - T['lock'], zero + cut)):   # three bars of its intro loop, then the song from the top
         x = tr[int(a * R):int((b + f) * R)].copy(); k = int(f * R); r = np.linspace(0, np.pi / 2, k)[:, None]
         if a: x[:k] *= np.sin(r)
         x[-k:] *= np.cos(r); x = x[:len(mus) - int(at * R)]; put(mus, x, at, .34)
     # wind from the first frame, rising and brightening, gone a breath before the beat drops
-    s = zero - bar * 4 - .035; t = tt(s); u = t / s; n = rng.normal(size=(len(t), 2)); n = .75 * n + .25 * n[:, ::-1]; w = np.zeros_like(n)
-    for i, f0 in enumerate(np.geomspace(260, 7000, 9)): w += bp(n, f0 * .72, f0 * 1.38) * (np.exp(-((u * 6.2 + 1.2 - i) / 1.7) ** 2) * (1 + .25 * np.sin(2 * np.pi * (1.9 + .35 * i) * t + i)))[:, None]
-    w /= np.sqrt(np.convolve((w ** 2).mean(1), np.ones(R // 4), 'same') / np.convolve(np.ones(len(w)), np.ones(R // 4), 'same'))[:, None]; w *= ((.34 + .66 * u ** 1.6) * np.clip(t / .02, 0, 1) * np.clip((s - t) / .03, 0, 1))[:, None]; put(mus, w, 0, .10)
+    s = zero - bar * 3 - .035; t = tt(s); u = t / s; n = rng.normal(size=(len(t), 2)); n = .75 * n + .25 * n[:, ::-1]; w = np.zeros_like(n)
+    for i, f0 in enumerate(np.geomspace(260, 7000, 9)): w += bp(n, f0 * .72, f0 * 1.38) * (np.exp(-((u * 6.2 + 1.2 - i) / 1.7) ** 2) * (1 + .25 * np.sin(2 * np.pi * (.7 + .13 * i) * t + i)))[:, None]
+    w /= np.sqrt(np.convolve((w ** 2).mean(1), np.ones(R // 4), 'same') / np.convolve(np.ones(len(w)), np.ones(R // 4), 'same'))[:, None]; w *= ((.45 + .55 * u ** 1.5) * np.clip(t / .06, 0, 1) * np.clip((s - t) / .08, 0, 1))[:, None]; put(mus, w, 0, .045)
 
 # ------------------------------------------------ the noises
 def press(low=1., s=.09):            # a low laptop key: a dull knock, a bit of click
