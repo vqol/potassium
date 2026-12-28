@@ -13,7 +13,7 @@ const room = fs.existsSync('build/room.json') ? JSON.parse(fs.readFileSync('buil
   p.on('pageerror', e => { console.error(e); process.exit(1) }); p.on('console', m => console.error(m.text()))
   await p.addInitScript(([s, r, x]) => { if (s) window.SONG = s; if (r) window.ROOM = r; window.EXACT = x }, [song, room, mode == 'film'])
   await p.goto('file://' + path.resolve('lock.html')); await p.evaluate(() => window.ready)
-  const cdp = await p.context().newCDPSession(p), snap = async t => { await p.evaluate(t => seek(t), t); return Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1080, height: 1920, scale: 1 } })).data, 'base64') }
+  const cdp = await p.context().newCDPSession(p), snap = async t => { await p.evaluate(t => seek(t), t); return Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1080, height: 1920, scale: dpr } })).data, 'base64') }
   if (mode == 'light') {
     await p.setViewportSize({ width: 1512, height: 982 })
     for (const [n, t] of [['halo', 1], ['ember', 10], ['glacier', 13.4], ['lilac', 18]]) { await p.evaluate(async t => { await seek(t); document.body.style.cssText = 'width:1512px;height:982px'; $('cap').style.display = 'none'; $('world').style.transform = $('mac').style.transform = 'none'; for (const i of ['arc', 'room', 'room2']) $(i).style.display = 'none' }, t); await p.screenshot({ path: `build/screen/${n}.png` }) }

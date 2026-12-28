@@ -1,7 +1,7 @@
 #!/bin/sh
 # joins build/seg/*.mkv with each sound. sh cut.sh <folder to put them in>
 set -e; O=$(realpath "$1"); cd "$(dirname "$0")"; for s in build/seg/*.mkv; do echo "file '$(basename "$s")'"; done > build/seg/list
-V="-c:v libx264 -preset slow -crf 15 -profile:v high -level 4.2 -g 120 -threads 3 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"
+V="-c:v libx264 -preset slow -crf 13 -aq-mode 3 -sc_threshold 0 -profile:v high -level 4.2 -g 360 -threads 3 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"
 # a trace of grain, so the dark doesn't band
 ffmpeg -v error -y -f concat -safe 0 -i build/seg/list -vf "scale=1080:1920:flags=lanczos+accurate_rnd,format=yuv420p,noise=c0s=2:c0f=t+u" -r 60 $V build/picture.mp4
 L=$(ffmpeg -hide_banner -i build/song.wav -af loudnorm=print_format=json -f null - 2>&1 | grep '"input_i"' | tr -dc '0-9.-')
