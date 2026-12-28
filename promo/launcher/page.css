@@ -1,0 +1,62 @@
+/* the desktop and the launcher, from film.html, then what is new here */
+*{box-sizing:border-box;margin:0}
+html{background:#000}body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Inter;font-weight:500;color:#f2f2f4;-webkit-font-smoothing:antialiased;position:relative;font-feature-settings:"calt" 0}
+.a{position:absolute}.r{display:flex;align-items:center}.g{flex:1}.dim{color:#a1a1aa}.faint{color:#82828b}.n{font-variant-numeric:tabular-nums}
+svg{display:block;flex:none;overflow:visible}
+#plate,#shade,#cap,#end,#veil{position:absolute;inset:0;width:1080px;height:1920px}
+#mac{position:absolute;left:0;top:0;width:1512px;height:982px;transform-origin:0 0;background:#000;overflow:hidden}
+#scr{position:absolute;inset:0;border-radius:11px 11px 0 0;overflow:hidden}
+#wall{position:absolute;left:-29.6px;top:0;width:1571.2px;height:982px}
+/* the desktop */
+#bar{left:0;top:0;width:1512px;height:32px;padding:0 18px;font-size:13px;letter-spacing:-.012em;color:#fff;background:#00000026}
+.dwin{overflow:hidden;box-shadow:0 0 0 .5px #000d,inset 0 0 0 .8px #ffffff30,0 22px 50px #0009}.dwin.top{box-shadow:0 0 0 .5px #000d,inset 0 0 0 .8px #ffffff3d,0 30px 70px #000c}
+.lights{left:20px;top:20px;gap:9px}.top .lights{left:14px;top:14px;gap:8px}.lights i{width:12px;height:12px;border-radius:6px;background:#55565a}.lit i:nth-child(1){background:#ff5f57}.lit i:nth-child(2){background:#febc2e}.lit i:nth-child(3){background:#28c840}
+.fside{border-radius:18px;background:#2a2b2e;box-shadow:inset 0 0 0 .7px #ffffff26,0 2px 10px #0004}.fglass{border-radius:18px;background:#323336;box-shadow:inset 0 0 0 .7px #ffffff2b,0 1px 6px #0005}
+.fctl{height:22px;border-radius:6px;background:#47474a;box-shadow:inset 0 .5px 0 #ffffff26,0 .5px 1px #0006}
+#dock{left:50%;bottom:6px;height:65px;transform:translateX(-50%);border-radius:24px;padding:0 9px;gap:7px;background:#54565d73;box-shadow:inset 0 0 0 .8px #ffffff47,0 0 0 .5px #0006,0 8px 24px #0005}
+#dock div{width:48px;height:48px;position:relative;filter:drop-shadow(0 1px 2px #0006)}#dock div i{position:absolute;left:22px;bottom:-6.5px;width:4px;height:4px;border-radius:2px;background:#fff}#dock s{width:1px;height:46px;background:#ffffff38;margin:0 3px}
+/* the launcher: Metrics, Theme and LauncherViews.swift */
+#la{left:381px;top:227px;width:750px;height:474px;border-radius:26px;overflow:hidden;font-size:13px;letter-spacing:var(--k13);box-shadow:0 0 0 .5px #0009,0 26px 70px #000b,0 6px 18px #0006}
+#la .edge{inset:0;border-radius:26px;box-shadow:inset 0 0 0 1px #ffffff38;pointer-events:none}
+.mask{inset:0;-webkit-mask:linear-gradient(#000 416px,#0000001a 474px)}
+.back{left:-381px;top:-227px;width:1512px;height:982px;opacity:.13}
+.tint{inset:0;background:#262a35}
+.q{height:40px;font-size:18px;font-weight:400;letter-spacing:var(--k18);white-space:pre;line-height:40px}
+.q span{display:inline-block;white-space:pre}
+.car{position:absolute;top:9px;height:22px;border-radius:1px}
+.ph{color:#82828b}
+.lab{height:32px;padding:0 16px 7px;display:flex;align-items:flex-end;font-size:12px;font-weight:600;color:#a1a1aa;line-height:14px}.lab.f{height:24px}
+.row{font-size:14px;letter-spacing:var(--k14);height:38px;margin:0 8px;padding:0 9px 0 8px;gap:12px;border-radius:10px;white-space:nowrap}.on{background:#ffffff1c}
+.tile{display:grid;place-items:center;flex:none;background:linear-gradient(#26365e,#222227)}
+.cap{display:grid;place-items:center;flex:none;background:#ffffff0e;box-shadow:inset 0 0 0 1px #ffffff1a;color:#a1a1aa}
+.alias{height:20px;padding:0 7px;border-radius:5px;background:#ffffff17;font-size:12px;display:grid;place-items:center}
+.pill{height:36px;border-radius:18px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff1f;white-space:nowrap}
+.foot{left:8px;right:8px;bottom:8px;height:36px}
+.card{margin:0 8px;padding:11px 12px;border-radius:12px;background:#ffffff0b}.card.on{background:#ffffff1c}
+.job{height:50px;margin:2px 8px;padding:0 7px 0 11px;gap:11px;border-radius:12px;background:#ffffff08;position:relative;overflow:hidden}
+.x{width:28px;height:28px;display:grid;place-items:center}
+/* the notch: Notch.swift */
+#no{left:756px;top:0}
+.lyr{white-space:pre;font-weight:700}
+#cap{display:grid;place-items:center;top:116px;height:200px;text-align:center;font-family:"Inter Display";font-weight:600;font-size:62px;line-height:74px;letter-spacing:-.024em;color:#f5f5f7}
+#shade{background:linear-gradient(#000000d9 180px,#00000080 380px,#0000 620px)}
+#body{position:absolute;max-width:none}
+#end{background:#000}
+.lk{color:#fff}.glass{background:#0b0d1280;box-shadow:inset 0 0 0 .8px #ffffff2e,inset 0 1px 1px #ffffff1f,0 1px 4px #0006}
+
+#floor{position:absolute;left:0;top:1660px;width:1080px;height:260px;-webkit-mask:linear-gradient(#0000,#000 48px)}
+#flat{position:absolute;inset:0}
+#head{left:52px;top:134px;font:600 158px/150px "Inter Display";letter-spacing:-.05em;white-space:nowrap}
+#sub{left:60px;top:298px;font:500 47px/58px "Inter Display";letter-spacing:-.018em;white-space:nowrap}
+/* the launcher again, narrow enough to fill a phone. 328 points across, 3.02 pixels to a point */
+#p{left:44px;top:430px;width:328.5px;height:365.5px;transform:scale(3.02);transform-origin:0 0;border-radius:26px;overflow:hidden;background:#121214;font-size:13px;color:#f2f2f4;box-shadow:0 14px 34px #0000004d,0 2px 8px #0003}
+#p .edge{inset:0;border-radius:26px;box-shadow:inset 0 0 0 1px #ffffff24;pointer-events:none}
+#p .mask{inset:0;-webkit-mask:linear-gradient(#000 307px,#0000001a 365px)}
+#p .grain{inset:0;background:url(../film/build/grain.png);background-size:256px;opacity:.35}
+#p .tile,#la .tile{background:linear-gradient(#34343b,#222227)}
+#la .tint{background:#101012}
+#p .row{height:44px;padding:0 9px 0 8px;gap:11px}#p .row .two{line-height:17px;min-width:0;overflow:hidden}#p .row .two div{overflow:hidden;text-overflow:ellipsis}#p .row .two .dim{font-size:12px;line-height:15px}
+#p .app{width:28px;height:28px;margin:-1px;flex:none}#p .app svg{width:28px;height:28px}
+#p .half{text-align:center}#p .half b{display:block;font-size:31px;line-height:37px;font-weight:600;letter-spacing:-.026em}#p .half i{display:inline-block;font-style:normal;margin-top:6px;font-size:11.5px;line-height:20px;height:20px;padding:0 8px;border-radius:6px;background:#ffffff14;color:#a1a1aa}
+#p .foot .pill{background:#1c1c1fd9;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#shade{background:linear-gradient(#000 330px,#000000c4 372px,#0000 428px)}
