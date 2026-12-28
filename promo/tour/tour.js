@@ -92,9 +92,11 @@ function scene(t) {
 const WHOLE = [.5625, 756, 783, 1270, 540], LA = [1.42, 756, 464, 1270, 540], PILL = [2.0, 756, 0, 1270, 330], OPEN = [1.18, 756, 0, 1270, 330], LOCK = [1.12, 785, 497, 1270, 540]
 const MOVES = [[.9, 1.9, LA], [5.95, 1.2, WHOLE], [7.1, 1.4, LA], [13.0, 1.15, WHOLE], [13.95, 1.2, LA], [16.0, 1.15, PILL], [20.0, .95, WHOLE], [21.1, 1.25, OPEN], [26.5, 1.15, WHOLE], [28.0, 1.3, LA], [33.4, 1.15, WHOLE], [34.65, 1.25, LOCK], [38.9, 2.2, WHOLE]]
 function look(t) {
-  let v = WHOLE, last = 0; const go = (a, b, k) => [a[0] * (b[0] / a[0]) ** k, ...[1, 2, 3, 4].map(i => mix(a[i], b[i], k))]; for (const [a, len, to] of MOVES) if (t > a) { v = go(v, to, smooth((t - a) / len)); last = a + len }
+  let v = WHOLE, last = 0; const go = (a, b, k) => [a[0] * (b[0] / a[0]) ** k, ...[1, 2, 3, 4].map(i => mix(a[i], b[i], k))]; const drift = d => 1 + .0032 * Math.max(0, d) * cl(d / .8)
+  // each move sets off from wherever the drift had got to
+  for (const [a, len, to] of MOVES) if (t > a) { v = [v[0] * drift(a - last), ...v.slice(1)]; v = go(v, to, smooth((t - a) / len)); last = a + len }
   // never quite still
-  const s = v[0] * (1 + .0032 * (t < .9 ? t : Math.max(0, t - last) * cl((t - last) / .8))), x = v[3] - v[1] * s, y = v[4] - v[2] * s, near = cl((Math.log(v[0]) - Math.log(.5625)) / (Math.log(1.1) - Math.log(.5625)))
+  const s = v[0] * drift(t - last), x = v[3] - v[1] * s, y = v[4] - v[2] * s, near = cl((Math.log(v[0]) - Math.log(.5625)) / (Math.log(1.1) - Math.log(.5625)))
   $('mac').style.transform = `matrix(${s},0,0,${s},${x},${y})`; for (const n in im) if (im[n].style.visibility == 'visible') im[n].style.transform = `matrix(${s},0,0,${s},${x + im[n].at[0] * s},${y + im[n].at[1] * s})`
   // the left goes quiet for the words. the same shadow lies over the room and over the desktop, but never over the app
   const dark = mix(.38, .985, near), end = mix(735, 1040, near), flat = mix(.1, .4, near), g = `linear-gradient(90deg,${[...Array(13)].map((_, i) => { const u = i / 12; return `rgba(0,0,0,${dark * (1 - soft(cl((u - flat) / (1 - flat))))}) ${u * 100}%` }).join()})`
