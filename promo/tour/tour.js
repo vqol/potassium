@@ -22,7 +22,7 @@ window.events = { stop: D.stop, eve: D.eve, night: D.night, end: D.end, skip: SK
 
 // ------------------------------------------------------------------ the launcher's pages, at their own times
 const card = (line, range, temp) => WEATHER(1).replace('rain until 20:00', line).replace('-1° to 6°', range).replace('</span>4°', `</span>${temp}°`)
-let P = {}
+let P = {}, lockClock
 function pages() {
   const p = $('in'); p.innerHTML = ''; const page = () => E(p, '', 'inset:0'), field = (el, x) => E(el, '', `left:${x}px;top:12px;width:650px`)
   const root = (runs, start, home, stages) => {      // runs: things typed one after another, each over the last
@@ -97,12 +97,12 @@ function look(t) {
   const s = v[0] * (1 + .0032 * (t < .9 ? t : Math.max(0, t - last) * cl((t - last) / .8))), x = v[3] - v[1] * s, y = v[4] - v[2] * s, near = cl((Math.log(v[0]) - Math.log(.5625)) / (Math.log(1.1) - Math.log(.5625)))
   $('mac').style.transform = `matrix(${s},0,0,${s},${x},${y})`; for (const n in im) if (im[n].style.visibility == 'visible') im[n].style.transform = `matrix(${s},0,0,${s},${x + im[n].at[0] * s},${y + im[n].at[1] * s})`
   // the left goes quiet for the words. the same shadow lies over the room and over the desktop, but never over the app
-  const dark = mix(.38, .985, near), end = mix(735, 1000, near), g = `linear-gradient(90deg,rgba(0,0,0,${dark}),rgba(0,0,0,${dark * .95}) ${mix(20, 53, near)}%,rgba(0,0,0,0))`
-  const u = $('under').style; u.background = g; u.width = end + 'px'; const h = $('hush').style; h.background = near > .001 || 1 ? g : ''; h.left = -x / s + 'px'; h.width = end / s + 'px'; return s
+  const dark = mix(.38, .985, near), end = mix(735, 1040, near), flat = mix(.1, .4, near), g = `linear-gradient(90deg,${[...Array(13)].map((_, i) => { const u = i / 12; return `rgba(0,0,0,${dark * (1 - soft(cl((u - flat) / (1 - flat))))}) ${u * 100}%` }).join()})`
+  const u = $('under').style; u.background = g; u.width = end + 'px'; const h = $('hush').style; h.background = g; h.left = -x / s + 'px'; h.width = end / s + 'px'; return s
 }
 
 // ------------------------------------------------------------------ the words
-const SAY = [[-1, 2.15, 'a day with<br>potassium'], [2.45, 6.45, 'the weather page<br>draws the sky<br>outside in 3d'], [7.2, 10.1, 'files turn up<br>as you type'], [10.45, 13.25, 'money converts<br>at daily rates'], [14.1, 16.45, 'it understands<br>plain sentences'], [16.75, 19.3, 'timers run<br>in the notch'], [19.55, 20.7, 'and say when<br>time’s up'], [21.3, 23.95, 'point at the notch<br>and it opens'], [24.25, 26.75, 'lyrics, timed<br>word by word'], [28.05, 33.75, 'claude, chatgpt,<br>gemini, openrouter<br>and ollama in<br>one place'], [34.85, 39.9, 'the same player<br>and lyrics on the<br>lock screen']]
+const SAY = [[-1, 2.15, 'a day with<br>potassium'], [2.45, 6.2, 'the weather page<br>draws the sky<br>outside in 3d'], [7.2, 10.1, 'files turn up<br>as you type'], [10.45, 13.0, 'money converts<br>at daily rates'], [14.1, 16.45, 'it understands<br>plain sentences'], [16.75, 19.15, 'timers run<br>in the notch'], [19.4, 20.45, 'and say when<br>time’s up'], [21.3, 23.95, 'point at the notch<br>and it opens'], [24.25, 26.75, 'lyrics, timed<br>word by word'], [28.05, 33.75, 'claude, chatgpt,<br>gemini, openrouter<br>and ollama in<br>one place'], [34.85, 39.9, 'the same player<br>and lyrics on the<br>lock screen']]
 function words(t) {
   $('hour').textContent = hhmm(now(t)); const out = 1 - soft((t - D.end + .55) / .5); show($('hour'), out > 0, out)
   SAY.forEach(([a, b], i) => { const e = $('lines').children[i], o = soft((t - a) / .3) * (1 - soft((t - b) / .24)); show(e, o > 0, o); e.style.transform = `translateY(${10 * (1 - out3((t - a) / .5))}px)` })
@@ -123,7 +123,7 @@ window.seek = async t => {
   else if (t < D.night) { const a = D.noon + .3; moves = [[a, REST.lyrics, 27], [X.point - .06, REST.near, 27], [X.point, REST.open, 22], [X.leave, REST.lyrics, 27]]; kinds.push([a, 'lyrics']) }
   else { from = REST.lock; kinds = [[0, 'lock']] }
   $('note').textContent = t < X.done ? 'timer set' : 'pasta: time’s up'; N(t, song(t), from, moves, kinds); $('nt').textContent = clock(left)
-  show($('lock'), t >= D.night - .4, t < D.night + .4 ? face(t)[2] : 1); if (t >= D.night - .4) K(t, song(t))
+  show($('lock'), t >= D.night - .4, t < D.night + .4 ? face(t)[2] : 1); if (t >= D.night - .4) { lockClock.data = hhmm(now(t)); K(t, song(t)) }
   pointer(...cursor(t)); words(t)
 }
 const filmReady = window.ready
@@ -132,7 +132,7 @@ window.ready = (async () => {
   // the notch says other things than in the film
   const n = [...$('no').querySelectorAll('.r')].find(e => e.textContent.includes('timer set')); n.lastChild.remove(); const s = document.createElement('span'); s.id = 'note'; n.append(s)
   // and the lock screen is later
-  const l = $('lock'); l.innerHTML = l.innerHTML && ''; lock(); const w = document.createTreeWalker($('lock'), NodeFilter.SHOW_TEXT); for (let x; x = w.nextNode();) { const v = { '19:41': '23:08', '4°': '1°', 'rain until 20:00': 'clear', '20:00 · in 19 min': 'fri 09:30' }[x.data]; if (v) x.data = v }
+  const l = $('lock'); l.innerHTML = l.innerHTML && ''; lock(); const w = document.createTreeWalker($('lock'), NodeFilter.SHOW_TEXT); for (let x; x = w.nextNode();) { const v = { '19:41': '23:08', '4°': '1°', 'rain until 20:00': 'clear', '20:00 · in 19 min': 'fri 09:30' }[x.data]; if (x.data == '19:41') lockClock = x; if (v) x.data = v }
   const old = [...$('lock').querySelectorAll('svg')].find(e => e.querySelector('path')?.getAttribute('d') == G.rain); old.outerHTML = `<svg width=25 height=25 viewBox="0 0 24 24" fill=none stroke=#fff stroke-width=1.7 stroke-linejoin=round><path d="M19.500 15.200A8 8 0 1 1 9.300 4.700a6.600 6.600 0 0 0 10.200 10.500z"/><path d="M16 3.500l.7 1.800 1.800.7-1.800.7-.7 1.800-.7-1.800-1.800-.7 1.800-.7zM20.300 8.800l.4 1.100 1.100.4-1.100.4-.4 1.100-.4-1.100-1.100-.4 1.100-.4z" fill=#fff stroke=none /></svg>`
   SAY.forEach(([, , h]) => E($('lines'), h, '', 'say'))
   $('fin').innerHTML = `<img class=a src="${R}Resources/art/mark-white.svg" style="left:-4px;top:268px;width:126px"><div class=a style="left:-6px;top:414px;font-size:112px;line-height:124px;font-weight:600;letter-spacing:-.04em">potassium</div><div class=a style="left:0;top:556px;font-size:36px;line-height:50px;font-weight:500;letter-spacing:-.014em;color:#c9c9d0;white-space:nowrap">a launcher, a live notch,<br>a better lock screen and ai chats</div><div class=a style="left:0;top:702px;font-size:40px;line-height:52px;font-weight:500;letter-spacing:-.012em;white-space:nowrap">github.com/vqol/potassium<div style="font-size:27px;line-height:46px;color:#a3a3ac;letter-spacing:0">open source. macos 26, apple silicon</div></div>`

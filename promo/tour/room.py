@@ -73,7 +73,7 @@ def one(name, pct, spp):
     r = sc.render; r.engine = 'CYCLES'; y = sc.cycles; y.device = 'CPU'; y.samples = spp; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.max_bounces = 5; y.diffuse_bounces = 2; y.glossy_bounces = 4; y.caustics_reflective = False
     r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, pct; r.image_settings.file_format = 'PNG'; r.dither_intensity = 1.6
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
-    os.makedirs(HERE + '/build/room', exist_ok=True); path = HERE + '/build/room/' + name + ('' if pct == 100 or '-' in name and pct == 50 else '-small')
+    os.makedirs(HERE + '/build/room', exist_ok=True); path = HERE + '/build/room/' + name + ('' if pct >= (40 if '-' in name else 80) else '-small')
     json.dump(mac.corners(sc, co), open(path + '.json', 'w')); r.filepath = path + '.png'; bpy.ops.render.render(write_still=True)
     if not path.endswith('-small'): from PIL import Image; Image.open(path + '.png').convert('RGB').save(path + '.jpg', quality=96, subsampling=0); os.remove(path + '.png')
 if __name__ == '__main__': main()
