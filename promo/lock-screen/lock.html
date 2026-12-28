@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf8><title>even when it's locked</title>
+<!-- every frame is seek(t). sizes inside #mac are the app's own points. -->
+<style>
+*{box-sizing:border-box;margin:0}
+html{background:#000}body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Inter;font-weight:500;color:#fff;-webkit-font-smoothing:antialiased;position:relative;font-feature-settings:"calt" 0}
+.a{position:absolute}.r{display:flex;align-items:center}.g{flex:1}.n{font-variant-numeric:tabular-nums}
+svg{display:block;flex:none;overflow:visible}
+#world,#world>img{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+#mac{position:absolute;left:0;top:0;width:1512px;height:982px;transform-origin:0 0;border-radius:11px 11px 0 0;overflow:hidden;background:#000}
+/* the edge of the lid, which the room is too dark to show: 31.26 by 21.7cm round a 30.1cm screen */
+#lid{left:0;top:0;width:1512px;height:982px;transform-origin:0 0}#lid div{position:absolute;left:-29px;top:-31px;width:1570px;height:1040px;-webkit-mask:linear-gradient(#000 20%,#0000 92%)}
+#lid i{position:absolute;inset:0 0 -40px;border-radius:63px;border:1.7px solid #a9b7ce66}
+.wall{position:absolute;left:-29.6px;top:0;width:1571.2px;height:982px}
+/* clear glass with a dark tint: a little blur, and light caught on the rim */
+.glass{backdrop-filter:blur(3px) saturate(1.25) brightness(1.06);background:linear-gradient(160deg,#ffffff12,#fff0 40%),#00000061;box-shadow:0 1px 6px #00000059}
+.disc{backdrop-filter:blur(2px) brightness(1.25);background:#ffffff14}
+.rim::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:.9px;background:linear-gradient(155deg,#ffffff8c,#ffffff26 26%,#ffffff14 60%,#ffffff66);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.lyr{white-space:pre;font-weight:700}
+#cap{left:0;right:0;top:300px;text-align:center;font:500 52px/68px "Inter Display";letter-spacing:-.018em;color:#e6e6ea}
+</style>
+<body>
+<div id=world><img id=arc><img id=room><img id=room2>
+ <div id=lid class=a><div><i></i></div></div>
+ <div id=mac><img class=wall id=w1><img class=wall id=w2><div id=lock class=a style="inset:0"></div><div id=ptr class=a style="left:0;top:0"></div></div></div>
+<div id=cap class=a></div><div id=end class=a style="inset:0"></div>
+<script src=lock.js></script>

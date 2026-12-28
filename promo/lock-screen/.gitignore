@@ -1,0 +1,6 @@
+build/
+*.mp4
+*.wav
+*.png
+*.mkv
+__pycache__/
