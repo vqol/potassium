@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf8><title>potassium, the notch</title>
+<!-- every frame is seek(t). the drawings it shares with the launch film come from ../film. sizes inside #mac are the app's own points. -->
+<style>
+@font-face{font-family:Rounded;src:url(build/round.woff2)}
+*{box-sizing:border-box;margin:0}
+html{background:#000}body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Inter;font-weight:500;color:#f2f2f4;-webkit-font-smoothing:antialiased;position:relative;font-feature-settings:"calt" 0}
+.a{position:absolute}.r{display:flex;align-items:center}.g{flex:1}.dim{color:#a1a1aa}.faint{color:#82828b}.n{font-variant-numeric:tabular-nums}
+svg{display:block;flex:none;overflow:visible}
+#mac{position:absolute;left:0;top:0;width:1512px;height:982px;transform-origin:0 0;background:#000;overflow:hidden}
+#scr{position:absolute;inset:0;border-radius:11px 11px 0 0;overflow:hidden}
+#wall{position:absolute;left:-29.6px;top:0;width:1571.2px;height:982px;filter:url(#lifted)}
+#body{position:absolute;max-width:none}
+#bar{left:0;top:0;width:1512px;height:32px;padding:0 18px;font-size:13px;letter-spacing:-.012em;color:#fff}
+.dwin{overflow:hidden;box-shadow:0 0 0 .5px #000d,inset 0 0 0 .8px #ffffff30,0 22px 50px #0009}.dwin.top{box-shadow:0 0 0 .5px #000d,inset 0 0 0 .8px #ffffff3d,0 30px 70px #000c}
+.lights{left:20px;top:20px;gap:9px}.top .lights{left:14px;top:14px;gap:8px}.lights i{width:12px;height:12px;border-radius:6px;background:#55565a}.lit i:nth-child(1){background:#ff5f57}.lit i:nth-child(2){background:#febc2e}.lit i:nth-child(3){background:#28c840}
+.fside{border-radius:18px;background:#2a2b2e;box-shadow:inset 0 0 0 .7px #ffffff26,0 2px 10px #0004}.fglass{border-radius:18px;background:#323336;box-shadow:inset 0 0 0 .7px #ffffff2b,0 1px 6px #0005}
+.fctl{height:22px;border-radius:6px;background:#47474a;box-shadow:inset 0 .5px 0 #ffffff26,0 .5px 1px #0006}
+#dock{left:50%;bottom:6px;height:65px;transform:translateX(-50%);border-radius:24px;padding:0 9px;gap:7px;background:#54565d73;box-shadow:inset 0 0 0 .8px #ffffff47,0 0 0 .5px #0006,0 8px 24px #0005}
+#dock div{width:48px;height:48px;position:relative;filter:drop-shadow(0 1px 2px #0006)}#dock div i{position:absolute;left:22px;bottom:-6.5px;width:4px;height:4px;border-radius:2px;background:#fff}#dock s{width:1px;height:46px;background:#ffffff38;margin:0 3px}
+#no{left:756px;top:0;font-size:12px;letter-spacing:-.006em}
+.lyr{white-space:pre;font-weight:700}
+.card{background:#ffffff12;border-radius:20px}.btn{display:grid;place-items:center;border-radius:14px;font-weight:600;white-space:nowrap}
+.round{font-family:Rounded,"Inter Display"}
+#seam{position:absolute;height:4px;background:#000}
+/* the words: one plain label, low on the left */
+#fall{position:absolute;inset:0;background:linear-gradient(#0000 640px,#00000073 1000px,#0000008c 1300px,#000000d9 1800px)}
+#say{position:absolute;left:72px;top:1090px;width:900px;font:600 104px/108px "Inter Display";letter-spacing:-.035em;color:#fff}
+#say div{overflow:hidden;padding-bottom:16px;margin-bottom:-16px}#say span{display:block;white-space:nowrap}
+#hide{display:none}#hide *{display:none}
+#end{position:absolute;left:72px;top:1010px;width:940px}
+</style>
+<body>
+<svg width=0 height=0 style="position:absolute"><filter id=lifted color-interpolation-filters=sRGB x=0 y=0 width=1 height=1><feComponentTransfer id=lift><feFuncR type=gamma /><feFuncG type=gamma /><feFuncB type=gamma /></feComponentTransfer></filter></svg>
+<img id=body>
+<div id=mac><div id=scr><img id=wall><div id=desk class=a style="inset:0"></div><div id=no class=a></div><div id=ptr class=a style="left:0;top:0"></div></div></div>
+<div id=seam></div><div id=fall></div><div id=say></div><div id=end></div>
+<!-- the film's own places, which its script fills when it starts -->
+<div id=hide><img id=plate><img id=behind><div id=la><canvas id=sky></canvas><div id=in></div></div><div id=lock></div><div id=shade></div><div id=cap></div><div id=veil></div><div id=film-no></div></div>
+<script src=../film/desk.js></script>
+<script src=../film/film.js></script>
+<script src=notch.js></script>
