@@ -1,4 +1,4 @@
-"""the sound: the song from bar 34, and a few soft noises made here. node shoot.js events, then python sound.py (numpy, scipy)
+"""the sound: the song, joined up by splice.py, and a few soft noises made here. node shoot.js events, then python sound.py (numpy, scipy)
 writes build/song.wav, with the song from ../film/build/song/track.wav if it's there, and build/bare.wav, with only the noises."""
 import json, os, numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve

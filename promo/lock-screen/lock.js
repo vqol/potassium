@@ -4,11 +4,11 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => 
 const smooth = x => (x = cl(x), x * x * x * (x * (x * 6 - 15) + 10)), soft = x => .5 - .5 * Math.cos(Math.PI * cl(x)), out3 = x => 1 - (1 - cl(x)) ** 3
 const show = (e, on, o = 1) => { e.style.display = on ? '' : 'none'; if (on) e.style.opacity = o }
 
-// ------------------------------------------------------------------ when things happen. 140 beats a minute, counted in bars of the song
-const BAR = 60 / 140 * 4, FROM = 34, at = b => (b - FROM) * BAR        // it starts at bar 34, where a phrase starts, and every change is on a bar
-const T = { arc: 3.9, click: at(38) - .42, out: at(46), stop: at(48), pull: 12.55, full: at(44) + .1 }
-const WALLS = [['halo', 0], ['ember', at(39)], ['glacier', at(41)], ['lilac', at(43)]]
-window.events = { T, from: FROM * BAR, walls: WALLS.slice(1).map(w => w[1]) }
+// ------------------------------------------------------------------ when things happen. 174 beats a minute, counted in bars of the song
+const BAR = 60 / 174 * 4, FROM = .8726, at = b => .6897 + b * BAR        // it starts .8726s into the song, on the first line, half a bar before bar 0. every change is on a bar
+const T = { arc: 3.9, click: at(4) - .42, out: at(15), stop: 25, pull: 13.9, full: at(13) + .1 }
+const WALLS = [['halo', 0], ['ember', at(7)], ['glacier', at(10)], ['lilac', at(12)]]
+window.events = { T, from: FROM, walls: WALLS.slice(1).map(w => w[1]) }
 
 // ------------------------------------------------------------------ parts of the app: Theme.swift's icons, and ones drawn to look like the system's
 const G = { lyrics: 'M4 5h16v11h-8l-4.5 3.5V16H4zM9 9v2.5M13.5 9v2.5' }
@@ -31,7 +31,8 @@ function chunks(limit) {
     const next = i + 1 < LINES.length ? LINES[i + 1].at : Math.max(SONG.length, l.at + 6), all = l.text.split(' ').filter(Boolean)
     if (!all.length) return [{ words: [['♪', l.at]], at: l.at, end: next }]
     const we = all.map(w => 1.6 + (w.match(/\p{L}/gu) || []).length), total = we.reduce((a, b) => a + b), sung = Math.min(Math.max(.2, (next - l.at) * .92), total * .16); let at = l.at, g = [], size = 0
-    all.forEach((w, j) => { const t = at; at += sung * we[j] / total; if (!g.length || size + 1 + w.length > limit) { g.push([]); size = -1 } g[g.length - 1].push([w, t]); size += 1 + w.length })
+    const real = (SONG.words || [])[i]        // when each word is sung, if that's known
+    all.forEach((w, j) => { const t = real ? real[j] : at; at += sung * we[j] / total; if (!g.length || size + 1 + w.length > limit) { g.push([]); size = -1 } g[g.length - 1].push([w, t]); size += 1 + w.length })
     if (g.length > 1 && g[g.length - 1].length == 1 && g[g.length - 2].length > 2) g[g.length - 1].unshift(g[g.length - 2].pop())
     return g.map((ws, j) => ({ words: ws, at: ws[0][1], end: j + 1 < g.length ? g[j + 1][0][1] : next }))
   })
@@ -106,7 +107,7 @@ const POINTER = '<svg width=17 height=24 viewBox="0 0 17 24" style="filter:drop-
 
 const CAPS = [[-1, 2.35, 'your mac,<br>even when it’s locked'], [T.full - .35, T.out - .25, 'widgets, music and lyrics<br>on your lock screen']]
 window.seek = async t => {
-  const song = FROM * BAR + t; let i = WALLS.length - 1; while (WALLS[i][1] > t) i--
+  const song = FROM + t; let i = WALLS.length - 1; while (WALLS[i][1] > t) i--
   const k = i ? soft((t - WALLS[i][1] + .06) / .62) : 1, a = WALLS[Math.max(0, i - 1)][0], b = WALLS[i][0], arc = t < T.arc && !window.FLAT
   await pic($('w1'), `${R}wallpaper/${k < 1 ? a : b}.jpg`); await pic($('w2'), `${R}wallpaper/${b}.jpg`); show($('w2'), k < 1, k)
   const f = Math.min(Math.round(t * 60), ROOM.arc.length - 1), v = camera(t), z = v[0] / S0
@@ -115,7 +116,7 @@ window.seek = async t => {
   $('lid').style.transform = $('mac').style.transform = pinned(arc && f >= 0 ? ROOM.arc[f] : ROOM.front)
   $('world').style.transform = `matrix(${z},0,0,${z},${540 - (ROOM.front[0][0] * 1080 + v[1] * S0) * z},${960 - (ROOM.front[0][1] * 1920 + v[2] * S0) * z})`
   K(t, song)
-  const go = smooth((t - 4.75) / 1.45), p = $('ptr'), back = smooth((t - T.click - .35) / 1.1), on = cl((t - 4.7) / .3) * (1 - soft((t - T.click - .4) / .35)), pr = soft((t - T.click + .1) / .1) * (1 - soft((t - T.click) / .16)), bow = Math.sin(Math.PI * go) * 26
+  const go = smooth((t - T.click + 1.69) / 1.45), p = $('ptr'), back = smooth((t - T.click - .35) / 1.1), on = cl((t - T.click + 1.74) / .3) * (1 - soft((t - T.click - .4) / .35)), pr = soft((t - T.click + .1) / .1) * (1 - soft((t - T.click) / .16)), bow = Math.sin(Math.PI * go) * 26
   show(p, on > 0, on); p.style.transform = `translate(${mix(842, 609, go) + bow + back * 46}px,${mix(884, 749, go) + bow + back * 74}px) scale(${1 - .1 * pr})`
   // the screen goes out, and the room with it
   const off = soft((t - T.out + .05) / .3); show($('world'), off < 1, 1 - off)

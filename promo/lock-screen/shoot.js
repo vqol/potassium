@@ -16,7 +16,7 @@ const room = fs.existsSync('build/room.json') ? JSON.parse(fs.readFileSync('buil
   const cdp = await p.context().newCDPSession(p), snap = async t => { await p.evaluate(t => seek(t), t); return Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1080, height: 1920, scale: dpr } })).data, 'base64') }
   if (mode == 'light') {
     await p.setViewportSize({ width: 1512, height: 982 })
-    for (const [n, t] of [['halo', 1], ['ember', 10], ['glacier', 13.4], ['lilac', 18]]) { await p.evaluate(async t => { await seek(t); document.body.style.cssText = 'width:1512px;height:982px'; $('cap').style.display = 'none'; $('world').style.transform = $('mac').style.transform = 'none'; for (const i of ['arc', 'room', 'room2']) $(i).style.display = 'none' }, t); await p.screenshot({ path: `build/screen/${n}.png` }) }
+    for (const [n, t] of [['halo', 1], ['ember', 12], ['glacier', 15.6], ['lilac', 19.6]]) { await p.evaluate(async t => { await seek(t); document.body.style.cssText = 'width:1512px;height:982px'; $('cap').style.display = 'none'; $('world').style.transform = $('mac').style.transform = 'none'; for (const i of ['arc', 'room', 'room2']) $(i).style.display = 'none' }, t); await p.screenshot({ path: `build/screen/${n}.png` }) }
   }
   if (mode == 'events') fs.writeFileSync('build/events.json', JSON.stringify(await p.evaluate(() => window.events)))
   if (mode == 'still') for (const t of a) fs.writeFileSync(`build/still/${t}.png`, await snap(+t))
