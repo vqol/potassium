@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf8><title>a day with potassium</title>
+<!-- 1920 by 1080. every frame is seek(t). the app's own drawings come from ../film, the rest is in tour.js -->
+<link rel=stylesheet href=build/film.css>
+<style>
+body{width:1920px;height:1080px}
+#mac{background:none}
+#rooms,#under{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden}
+#rooms,#desks{isolation:isolate}#rooms img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+.desk{position:absolute;inset:0}.desk .wall{position:absolute;left:-29.6px;top:0;width:1571.2px;height:982px}
+#hush{position:absolute;top:-400px;height:1900px}
+#words{position:absolute;left:120px;top:0;width:600px;height:1080px;font-family:"Inter Display"}
+#hour{position:absolute;left:-7px;top:372px;font-size:148px;line-height:150px;font-weight:500;letter-spacing:-.045em;color:#f5f5f7;font-variant-numeric:tabular-nums}
+.say{position:absolute;left:0;top:548px;font-size:45px;line-height:56px;font-weight:500;letter-spacing:-.018em;color:#f5f5f7;white-space:nowrap}
+#fin{position:absolute;inset:0}
+</style>
+<body>
+<div id=rooms></div><div id=under></div>
+<div id=mac><div id=scr>
+ <div id=desks class=a style="inset:0"></div><div id=desk class=a style="display:none"></div><img id=wall style="display:none">
+ <div id=hush></div>
+ <div id=la class=a><div class="a tint"></div><img class="a back" id=behind><div class="a" style="inset:0;background:url(build/grain.png);background-size:256px;opacity:.35"></div><canvas id=sky class=a style="left:0;top:0;width:750px;height:474px"></canvas><div id=in class=a style="inset:0"></div><div class="a edge"></div></div>
+ <div id=lock class="a lk" style="inset:0"></div>
+ <div id=no class=a></div>
+ <div id=ptr class=a style="left:0;top:0"></div>
+</div></div>
+<div id=words><div id=hour></div><div id=lines></div><div id=fin></div></div><div id=end style="display:none"></div>
+<script src=../film/desk.js></script>
+<script src=../film/film.js></script>
+<script src=tour.js></script>
