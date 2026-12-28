@@ -14,7 +14,7 @@ const PLAN = [ // when, shape, pace, what's in it
   [at(3) - EARLY, 'level', SHUT, 'level'], [at(3, 2) - EARLY, 'charging', WING, 'charging'],
   [at(4) - EARLY - .06, near(Q.charging), WING], [at(4) - EARLY, 'page', OPEN, null, 'tools'],
   [at(5) - EARLY, 'timer', SHUT, 'timer'], [at(6) - EARLY, 'offer', WING, 'offer'], [at(7) - EARLY, 'loads', WING, 'loads'],
-  [at(8) - EARLY, 'ask', WING, 'ask'], [at(9) - EARLY, 'page', OPEN, null, 'system'], [at(10) - EARLY, 'lyrics', SHUT, 'lyrics'], [at(12) - EARLY, 'music', WING, 'music']
+  [at(8) - EARLY, 'ask', WING, 'ask'], [at(9) - EARLY, 'page', OPEN, null, 'system'], [at(10) - EARLY, 'lyrics', SHUT, 'lyrics'], [at(12) - .001, 'music', WING, 'music']
 ].map(([t, q, pace, kind, page]) => ({ t, to: typeof q == 'string' ? Q[q] : q, pace, kind, page, open: !!page, half: page == 'home' ? 450 : 360 }))
 const TURNPAGE = at(9, 2) - .06
 const vol = [[at(3), 56], [at(3, .5), 63], [at(3, 1), 69], [at(3, 1.5), 75]]
@@ -118,14 +118,14 @@ function glide2(t) {
 // ------------------------------------------------------------------ the camera: how many pixels to a point, what's in the middle, where the screen's top edge is
 const EDGE = 330, CAM = [ // from, how long to get there, scale, middle, drift a second
   [-1, .1, 3.3, 758, .018], [at(1) - .1, .52, 1.13, 756, .006], [at(2) - .12, .95, 2.42, 981, .010], [at(3) - .1, .6, 3.4, 756, .012], [at(3, 2) - .06, .4, 2.62, 751, .012],
-  [at(4) - .08, .55, 1.42, 756, .010], [at(5) - .08, .55, 3.1, 768, .014], [at(6) - .06, .5, 2.5, 756, .012], [at(7) - .06, .5, 2.95, 775, .014], [at(8) - .06, .5, 2.1, 756, .012], [at(9) - .08, .55, 1.42, 756, .008], [at(10) - .08, .5, 1.7, 880, 0], [at(10, .3), 1.95, .548, 756, 0], [at(12) - 1e-3, .001, 3.3, 758, .018]]
+  [at(4) - .08, .55, 1.42, 756, .010], [at(5) - .08, .55, 3.1, 768, .014], [at(6) - .06, .5, 2.5, 756, .012], [at(7) - .06, .5, 2.95, 775, .014], [at(8) - .06, .5, 2.1, 756, .012], [at(9) - .08, .55, 1.42, 756, .008], [at(10) - .08, .5, 1.7, 880, 0], [at(10, .3), 1.95, .548, 756, -.006], [at(12) - 1e-3, .001, 3.3, 758, .018]]
 function camera(t) {
   let s = CAM[0][2], x = CAM[0][3], top = EDGE
   CAM.forEach(([a, d, S, X, drift], i) => { if (t < a) return; const k = smooth((t - a) / d), n = CAM[i + 1], u = Math.min(t, n ? n[0] + n[1] : t) - a; s = s * (S * (1 + drift * Math.max(0, u)) / s) ** k; x = mix(x, X, k); if (i == 12) top = mix(EDGE, 640, k); if (i == 13) top = EDGE })
   return [s, x, top]
 }
 // ------------------------------------------------------------------ the words
-const SAY = [[-1, 'the notch does|something now'], [at(1), 'point at it|and it opens'], [at(2), 'lyrics, timed|word by word'], [at(3), 'volume'], [at(3, 2), 'charging'], [at(4), 'set a timer'], [at(5), 'watch it count'], [at(6), 'copy a link,|download it'], [at(7), 'see how far|it’s got'], [at(8), 'an agent asks,|you decide'], [at(9), 'how your mac|is doing'], [at(9, 2), 'weather and|batteries'], [at(10), ''], [at(11), 'it’s there while|you work'], [at(12), '']]
+const SAY = [[-1, 'the notch does|something now'], [at(1), 'point at it|and it opens'], [at(2), 'lyrics, timed|word by word'], [at(3), 'volume'], [at(3, 2), 'charging'], [at(4), 'set a timer'], [at(5), 'watch it count'], [at(6), 'copy a link,|download it'], [at(7), 'see how far|it’s got'], [at(8), 'an agent asks,|you decide'], [at(9), 'how your mac|is doing'], [at(9, 2), 'weather and|batteries'], [at(10), ''], [at(11), 'it’s there while|you work'], [at(12) + .04, '']]
 let said = -1
 function words(t) {
   const i = SAY.findLastIndex(s => t >= s[0] - .04), el = $('say'), [a, s] = SAY[i]; if (i != said) { said = i; el.innerHTML = s.split('|').map(l => `<div><span>${l}</span></div>`).join('') }
