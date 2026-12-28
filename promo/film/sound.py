@@ -1,6 +1,6 @@
 """the film's sound, all of it made here: a quiet score and the noises of keys and windows.
 node shoot.js events, then: python sound.py   (numpy and scipy)   writes build/film.wav"""
-import json, numpy as np
+import json, os, numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 R = 48000; ev = json.load(open('build/events.json')); T = ev['T']; N = int(T['stop'] * R); rng = np.random.default_rng(3)
@@ -52,6 +52,16 @@ while at < end - .1:
     at += 4 * beat; i += 1
 put(mus, pad([50, 57, 62, 66, 69], 5.6, 1000), end - .1, .12, send=.6); put(mus, sub(38, 3.4), end, .08)
 for k, n in enumerate((62, 69, 74, 78)): put(mus, key(n, 3.6, .8), end + .1 + k * .19, .09, (k - 1.5) * .25, .9)
+
+# ------------------------------------------------ or the real song, if build/song/track.wav is there (48k stereo, kept out of git)
+# in time with the lyrics on screen: 13.1s in at the notch, 44.814s in at the lock screen. the skip between is 8 bars, so the beat never trips
+if os.path.exists('build/song/track.wav'):
+    tr = wavfile.read('build/song/track.wav')[1].astype(float); bar = 60 / 140 * 4; zero = T['notch'] - 13.1; cut = 27.40; f = .03
+    mus[:] = 0; wet[:] = 0; put(mus, pad([50, 57, 62, 66], zero - bar + .5, 700), 0, .115, send=.5)
+    for a, b, at in ((0, bar, zero - bar), (0, cut, zero), (cut + 8 * bar, 44.814 + T['stop'] - T['lock'], zero + cut)):   # its first bar twice, so it lands as the launcher opens
+        x = tr[int(a * R):int((b + f) * R)].copy(); k = int(f * R); r = np.linspace(0, np.pi / 2, k)[:, None]
+        if a: x[:k] *= np.sin(r)
+        x[-k:] *= np.cos(r); x = x[:len(mus) - int(at * R)]; put(mus, x, at, .34)
 
 # ------------------------------------------------ the noises
 def press(low=1., s=.09):            # a low laptop key: a dull knock, a bit of click

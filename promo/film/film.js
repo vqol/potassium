@@ -376,7 +376,7 @@ window.seek = async t => {
     await wall('silver', 'Finder', 0); const u = t - T.sky; look(pan([1.35, 756, 372], [1.43, 756, 372], soft(u / 4.5))); open(0, 1); pages('sky'); L.sky.go(t); N(t, 0, REST.none, [], still); sky(22 + u, view.s * (window.DPR || devicePixelRatio), [mix(-.25, .25, soft(u / 4.5)), .1])
   }
   if (s == 'lock') {
-    await wall('glacier', '', 0); song = 45.1 + t - T.lock; look(pan(pan([1.42, 756, 372], WIDE, smooth((t - T.words + .25) / 1.1)), FULL, smooth((t - T.out) / 2.6)), 1 + .004 * (t - T.lock) * (1 - smooth((t - T.out) / 2.6))); K(t, song); N(t, 0, REST.lock, [], [[0, 'lock']])
+    await wall('glacier', '', 0); song = 44.814 + t - T.lock; look(pan(pan([1.42, 756, 372], WIDE, smooth((t - T.words + .25) / 1.1)), FULL, smooth((t - T.out) / 2.6)), 1 + .004 * (t - T.lock) * (1 - smooth((t - T.out) / 2.6))); K(t, song); N(t, 0, REST.lock, [], [[0, 'lock']])
     const p = t < T.words + .5 ? curve([900, 860], [608, 744], (t - 40.35) / 1.15, .1) : curve([608, 744], [660, 850], (t - T.words - .6) / .9, 0), press = soft((t - T.words + .09) / .09) * (1 - soft((t - T.words) / .14)); pointer(...p, t > 40.1 && t < 43.6 ? cl((t - 40.1) / .2) * (1 - soft((t - 43.2) / .4)) : 0, press)
   }
   if (s == 'end') { const u = t - T.end;[...$('end').children].forEach((e, i) => { e.style.opacity = soft((u - .15 - [0, .1, .3, .55][i]) / .7) }) }
