@@ -66,7 +66,11 @@ public enum TextTools {
 
     public static func count(_ s: String) -> (letters: Int, words: Int, lines: Int) {
         var n = 0
+        #if canImport(Darwin)
         s.enumerateSubstrings(in: s.startIndex..., options: [.byWords, .substringNotRequired]) { _, _, _, _ in n += 1 }
+        #else
+        n = s.split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "’" }.filter { $0.contains { $0.isLetter || $0.isNumber } }.count
+        #endif
         return (s.count, n, s.isEmpty ? 0 : s.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count)
     }
 

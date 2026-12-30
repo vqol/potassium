@@ -1,12 +1,16 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#endif
 
 /// Remembers what you pick, on this Mac only, so it can rank it higher next time.
 public final class UsageStore {
-    private var db: OpaquePointer?
     private var uses: [String: (score: Double, last: Double)] = [:]
     private var picks: [String: [String: Double]] = [:]      // typed text -> item -> weight
     private static let halfLife = 14.0 * 86400
+
+    #if canImport(SQLite3)
+    private var db: OpaquePointer?
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(path: String) {
@@ -24,21 +28,43 @@ public final class UsageStore {
     }
 
     deinit { sqlite3_close(db) }
+    #else
+    /// No sqlite to lean on here, and it's small, so it's one json file.
+    private struct Saved: Codable { var uses: [String: [Double]], picks: [String: [String: Double]] }
+    private let file: URL
+
+    public init(path: String) {
+        file = URL(fileURLWithPath: path)
+        guard let d = try? Data(contentsOf: file), let s = try? JSONDecoder().decode(Saved.self, from: d) else { return }
+        for (id, u) in s.uses where u.count == 2 { uses[id] = (u[0], u[1]) }
+        picks = s.picks
+    }
+
+    private func save() { try? JSONEncoder().encode(Saved(uses: uses.mapValues { [$0.score, $0.last] }, picks: picks)).write(to: file, options: .atomic) }
+    #endif
 
     public func record(_ id: String, query: String, now: Date = Date()) {
         let t = now.timeIntervalSince1970
         let score = decayed(id, t) + 1
         uses[id] = (score, t)
+        #if canImport(SQLite3)
         run("INSERT OR REPLACE INTO uses VALUES(?,?,?)", [id, score, t])
+        #else
+        defer { save() }
+        #endif
         let q = Fuzzy.fold(query).trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty, q.count <= 24 else { return }
         for other in picks[q, default: [:]].keys where other != id {
             picks[q]![other]! *= 0.6
+            #if canImport(SQLite3)
             run("UPDATE picks SET weight=? WHERE query=? AND id=?", [picks[q]![other]!, q, other])
+            #endif
         }
         let w = min(1, (picks[q]?[id] ?? 0) + 0.4)
         picks[q, default: [:]][id] = w
+        #if canImport(SQLite3)
         run("INSERT OR REPLACE INTO picks VALUES(?,?,?)", [q, id, w])
+        #endif
     }
 
     /// 0...1: how much to lift something, from how often it's used and what you picked for this text before.
@@ -59,9 +85,13 @@ public final class UsageStore {
     public func clear() {
         uses = [:]
         picks = [:]
+        #if canImport(SQLite3)
         run("DELETE FROM uses")
         run("DELETE FROM picks")
         run("VACUUM")
+        #else
+        save()
+        #endif
     }
 
     private func decayed(_ id: String, _ t: Double) -> Double {
@@ -69,6 +99,7 @@ public final class UsageStore {
         return u.score * pow(0.5, max(0, t - u.last) / Self.halfLife)
     }
 
+    #if canImport(SQLite3)
     private static func text(_ s: OpaquePointer?, _ i: Int32) -> String { sqlite3_column_text(s, i).map { String(cString: $0) } ?? "" }
 
     private func each(_ sql: String, _ row: (OpaquePointer?) -> Void) {
@@ -88,4 +119,5 @@ public final class UsageStore {
         while sqlite3_step(s) == SQLITE_ROW {}
         sqlite3_finalize(s)
     }
+    #endif
 }

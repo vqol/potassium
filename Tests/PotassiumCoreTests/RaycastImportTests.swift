@@ -1,3 +1,4 @@
+#if canImport(CryptoKit)
 import Foundation
 import Testing
 @testable import PotassiumCore
@@ -17,3 +18,4 @@ private let export = Data(base64Encoded: "UkFZQ0ZHMwp4AAAAH4sIAAAAAAAAEx3LQQqDMB
     #expect(throws: RaycastImport.Problem.needsPassword) { try RaycastImport.read(export, password: "") }
     #expect(throws: RaycastImport.Problem.notAnExport) { try RaycastImport.read(Data("hello".utf8), password: "x") }
 }
+#endif

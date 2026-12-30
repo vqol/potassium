@@ -1,4 +1,6 @@
+#if canImport(CoreText)
 import CoreText
+#endif
 import Foundation
 
 public struct Emoji: Sendable, Equatable, Identifiable {
@@ -30,7 +32,11 @@ public final class EmojiIndex: @unchecked Sendable {
     private let folded: [(name: String, words: [String])]
 
     init() {
+        #if canImport(CoreText)
         let font = CTFontCreateWithName("AppleColorEmoji" as CFString, 16, nil)
+        #else
+        let font: Void = ()
+        #endif
         var out: [Emoji] = []
 
         // sections in the order people expect: faces, people, nature, food, travel, things, symbols
@@ -105,6 +111,7 @@ public final class EmojiIndex: @unchecked Sendable {
         return nil
     }
 
+    #if canImport(CoreText)
     private static func draws(_ s: Unicode.Scalar, _ font: CTFont) -> Bool {
         var units = Array(String(s).utf16)
         var glyphs = [CGGlyph](repeating: 0, count: units.count)
@@ -115,6 +122,13 @@ public final class EmojiIndex: @unchecked Sendable {
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.init(kCTFontAttributeName as String): font]))
         return CTLineGetGlyphCount(line) == 1
     }
+    #else
+    /// Windows can't be asked this way, so go by what its emoji font is known to have: up to unicode 13, and no flags of countries.
+    private static func draws(_ s: Unicode.Scalar, _ font: Void) -> Bool { (s.properties.age?.major ?? 99) <= 13 }
+    private static func oneGlyph(_ s: String, _ font: Void) -> Bool {
+        s.unicodeScalars.contains { $0.value == 0x200D } && s.unicodeScalars.allSatisfy { ($0.properties.age?.major ?? 99) <= 13 }
+    }
+    #endif
 
     private static let joined: [(String, String, [String])] = {
         var out: [(String, String, [String])] = []

@@ -1,3 +1,5 @@
+// raycast's exports are only read on the mac
+#if canImport(CryptoKit)
 import CommonCrypto
 import CryptoKit
 import Foundation
@@ -133,3 +135,4 @@ public enum RaycastImport {
         return pbkdf2(x.flatMap { w in (0..<4).map { UInt8(truncatingIfNeeded: w >> (8 * $0)) } }, length)
     }
 }
+#endif

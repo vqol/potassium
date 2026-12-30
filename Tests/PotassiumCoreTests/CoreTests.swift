@@ -108,7 +108,9 @@ func timeZones(_ q: String, _ want: String) { #expect(calc.answer(q)?.output == 
     #expect(e.search("tada").first?.text == "🎉")
     #expect(e.search("thumbs up").first?.text == "👍")
     #expect(e.search("lol").first?.text == "😂")
+    #if canImport(CoreText)
     #expect(e.search("flag japan").first?.text == "🇯🇵")
+    #endif
     #expect(e.search("arrow", limit: 200).contains { $0.text == "→" })
     #expect(e.search("zebra", custom: ["🚀": ["zebra"]]).first?.text == "🚀")
     let up = e.search("thumbs up").first!

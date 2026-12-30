@@ -130,7 +130,7 @@ public enum Phrase: Equatable, Sendable {
 
     private static func timing(_ s: String, _ now: Date, _ cal: Calendar) -> Phrase? {
         let low = s.lowercased(), has = Set(words(s).map(\.text))
-        let nap = low.contains("awake") || low.contains("caffeinate") || low.contains(/\b(?:don't|do not|dont|stop) (?:let )?(?:my |the )?(?:mac |screen |computer )?(?:from )?(?:go to |going to )?sleep(?:ing)?\b/)
+        let nap = low.contains("awake") || low.contains("caffeinate") || low.contains(/\b(?:don't|do not|dont|stop) (?:let )?(?:my |the )?(?:mac |pc |screen |computer )?(?:from )?(?:go to |going to )?sleep(?:ing)?\b/)
         let timer = !has.isDisjoint(with: ["timer", "timers", "countdown", "alarm"]), remind = has.contains("remind") || has.contains("reminder") || low.hasPrefix("wake me")
 
         if nap {
@@ -180,8 +180,8 @@ public enum Phrase: Equatable, Sendable {
 
     private static func sound(_ s: String) -> Phrase? {
         let low = s.lowercased()
-        if low.contains(/^(?:mute|silence)(?: (?:my |the )?(?:mac|sound|volume|audio|it|everything))?$|^(?:turn )?(?:the )?(?:sound|volume) off$|^turn off (?:the )?(?:sound|volume)$/), low != "mute" { return .mute(true) }
-        if low.contains(/^unmute(?: (?:my |the )?(?:mac|sound|volume|audio|it))?$|^turn (?:the )?sound (?:back )?on$|^turn on (?:the )?sound$/), low != "unmute" { return .mute(false) }
+        if low.contains(/^(?:mute|silence)(?: (?:my |the )?(?:mac|pc|sound|volume|audio|it|everything))?$|^(?:turn )?(?:the )?(?:sound|volume) off$|^turn off (?:the )?(?:sound|volume)$/), low != "mute" { return .mute(true) }
+        if low.contains(/^unmute(?: (?:my |the )?(?:mac|pc|sound|volume|audio|it))?$|^turn (?:the )?sound (?:back )?on$|^turn on (?:the )?sound$/), low != "unmute" { return .mute(false) }
         guard let m = low.firstMatch(of: /^(?:set |change |put |turn |make )?(?:my |the )?(?:mac's )?(?:volume|sound)(?: up| down| level)?(?: to| at)? (\d{1,3}|max|maximum|full|half|zero)(?: ?%| percent)?$/) else {
             if low.contains(/^turn (?:it|the (?:volume|sound|music)|(?:volume|sound|music)) up(?: a (?:bit|little))?$|^turn up (?:the )?(?:volume|sound|music)$|^(?:make it )?louder$/) { return .louder }
             if low.contains(/^turn (?:it|the (?:volume|sound|music)|(?:volume|sound|music)) down(?: a (?:bit|little))?$|^turn down (?:the )?(?:volume|sound|music)$|^(?:make it )?quieter$/) { return .quieter }
@@ -210,11 +210,11 @@ public enum Phrase: Equatable, Sendable {
     nonisolated(unsafe) private static let commands: [(Regex<Substring>, String)] = [
         (/^(?:skip|play the next|go to the next|next)(?: this| the)? (?:song|track)$/, "next"),
         (/^(?:go back a|play the last|play the previous|go to the previous|last|previous) (?:song|track)$/, "previous"),
-        (/^lock (?:my |the |this )?(?:mac|screen|computer|laptop)$/, "lock"),
-        (/^(?:put (?:my |the |this )?(?:mac|computer|laptop) to sleep|go to sleep)$/, "sleep"),
+        (/^lock (?:my |the |this )?(?:mac|pc|screen|computer|laptop)$/, "lock"),
+        (/^(?:put (?:my |the |this )?(?:mac|pc|computer|laptop) to sleep|go to sleep)$/, "sleep"),
         (/^(?:turn off|switch off) (?:my |the )?(?:screen|display)$/, "sleepdisplay"),
-        (/^(?:restart|reboot) (?:my |the |this )?(?:mac|computer|laptop)$/, "restart"),
-        (/^(?:shut down|turn off|switch off) (?:my |the |this )?(?:mac|computer|laptop)$/, "shutdown"),
+        (/^(?:restart|reboot) (?:my |the |this )?(?:mac|pc|computer|laptop)$/, "restart"),
+        (/^(?:shut down|turn off|switch off) (?:my |the |this )?(?:mac|pc|computer|laptop)$/, "shutdown"),
         (/^empty (?:my |the )(?:bin|trash)$/, "emptybin"),
         (/^take a (?:screenshot|screen shot)$/, "shot"),
         (/^(?:take|make|write|start|create) (?:a |a new )?note$/, "newnote"),

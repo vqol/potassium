@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#endif
 
 /// How long each app was in front, by day and by hour.
 public struct AppTime: Codable, Equatable, Sendable {
@@ -27,6 +29,7 @@ public struct AppTime: Codable, Equatable, Sendable {
     }
     public mutating func trim(keep: Int = 60) { for k in days.keys.sorted().dropLast(keep) { days[k] = nil } }
 
+    #if canImport(SQLite3)
     /// Apple's own record. Nil when macOS won't let us read it.
     public static func apple(_ path: String, since: Date, _ c: Calendar = .current) -> AppTime? {
         var db: OpaquePointer?, q: OpaquePointer?
@@ -43,4 +46,5 @@ public struct AppTime: Codable, Equatable, Sendable {
         }
         return out
     }
+    #endif
 }

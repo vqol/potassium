@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#endif
 import Testing
 @testable import PotassiumCore
 
@@ -82,6 +84,7 @@ import Testing
     var t = AppTime()
     t.add("a", from: night, to: night.addingTimeInterval(1200), c)
     #expect(t.days["2025-03-01"]?.apps["a"] == 600 && t.days["2025-03-02"]?.hours[0] == 600)
+    #if canImport(SQLite3)
     let path = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".db").path
     defer { try? FileManager.default.removeItem(atPath: path) }
     var db: OpaquePointer?
@@ -92,6 +95,7 @@ import Testing
     let a = AppTime.apple(path, since: night.addingTimeInterval(-60), c)
     #expect(a?.days["2025-03-01"]?.apps == ["x": 100, "y": 100])
     #expect(AppTime.apple("/nope/none.db", since: night, c) == nil)
+    #endif
 }
 
 @Test func readsDefinitions() {
