@@ -273,7 +273,7 @@ struct SumParser {
         "ceil": { ceil($0) }, "ln": { log($0) }, "log": { log10($0) }, "log2": { log2($0) }, "exp": { exp($0) },
         "sin": { sin($0) }, "cos": { cos($0) }, "tan": { tan($0) }, "asin": { asin($0) }, "acos": { acos($0) }, "atan": { atan($0) },
     ]
-    static let constants: [String: Double] = ["pi": .pi, "π": .pi, "tau": 2 * .pi, "e": M_E]
+    static let constants: [String: Double] = ["pi": .pi, "π": .pi, "tau": 2 * .pi, "e": exp(1.0)]
     static let suffix: [String: Double] = ["k": 1e3, "m": 1e6, "mn": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9, "thousand": 1e3, "trillion": 1e12]
 
     init(_ s: String, commaIsDecimal: Bool) {

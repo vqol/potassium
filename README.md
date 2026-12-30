@@ -54,7 +54,7 @@ or open it once, then allow it in system settings, privacy & security.
 
 ## windows
 
-there's an early windows version. it has the launcher: apps, open windows, files, plain sentences, timers, keep awake, sums, units, currency, colours, emoji, clipboard history and about 50 commands. it's native too, and shares its brain with the mac app. the notch, lock screen, ai chats, terminal and store are still mac only.
+there's an early windows version. it has the launcher: apps, open windows, files, plain sentences, timers, keep awake, sums, units, currency, colours, emoji, clipboard history and about 60 commands. it's native too, and shares its brain with the mac app. the notch, lock screen, ai chats, terminal and store are still mac only.
 
 you need 64 bit windows 10 (1809) or later. in powershell:
 
