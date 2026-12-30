@@ -24,7 +24,8 @@ targets += [
     // the parts of windows that swift can't reach by itself
     .target(
         name: "CWindows",
-        cxxSettings: [.define("UNICODE"), .define("_UNICODE"), .define("NOMINMAX")],
+        // the last one is because visual studio's headers can be newer than the clang that comes with swift
+        cxxSettings: [.define("UNICODE"), .define("_UNICODE"), .define("NOMINMAX"), .define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")],
         linkerSettings: ["user32", "gdi32", "shell32", "ole32", "oleaut32", "uuid", "d2d1", "dwrite", "windowscodecs", "dwmapi", "shcore", "shlwapi", "winhttp", "ws2_32", "powrprof", "advapi32", "imm32"].map { .linkedLibrary($0) }
     ),
     .executableTarget(

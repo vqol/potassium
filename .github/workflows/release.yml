@@ -62,3 +62,28 @@ jobs:
           only do this for a copy you got from this page. or open it once, then allow it in system settings, privacy & security.
           NOTES
           gh release create "v$version" out/* --target "$GITHUB_SHA" --title "potassium $version" --notes-file notes.md --generate-notes
+
+  # after the mac one, so trouble here never holds a release up
+  windows:
+    needs: release
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts\windows-swift.ps1
+      - run: scripts\windows-build.ps1
+      - run: scripts\windows-try.ps1
+
+      - name: pack and publish
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $zip = "Potassium-$version-windows.zip"
+          Compress-Archive build\windows\Potassium $zip
+          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  $zip" | Set-Content "$zip.sha256" -Encoding ascii
+          gh release upload "v$version" $zip "$zip.sha256"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

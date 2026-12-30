@@ -6,7 +6,7 @@
 
 potassium is a lightweight, native mac app that gives you a launcher, a live notch, a better lock screen and ai chats in one place.
 
-[install](#install) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [store](#store) · [wallpapers](#wallpapers) · [privacy](#privacy)
+[install](#install) · [windows](#windows) · [launcher](#launcher) · [notch](#notch) · [ask ai](#ask-ai) · [store](#store) · [wallpapers](#wallpapers) · [privacy](#privacy)
 
 <img src="media/hero.jpg" alt="the notch playing a song above the launcher's weather page">
 
@@ -50,6 +50,30 @@ xattr -dr com.apple.quarantine /Applications/Potassium.app
 ```
 
 or open it once, then allow it in system settings, privacy & security.
+</details>
+
+## windows
+
+there's an early windows version. it has the launcher: apps, open windows, files, plain sentences, timers, keep awake, sums, units, currency, colours, emoji, clipboard history and about 50 commands. it's native too, and shares its brain with the mac app. the notch, lock screen, ai chats, terminal and store are still mac only.
+
+you need 64 bit windows 10 (1809) or later. in powershell:
+
+```powershell
+irm https://raw.githubusercontent.com/vqol/potassium/main/install.ps1 | iex
+```
+
+then press **alt space**. if another app has that, it picks the next free one and tells you. you can change it in potassium's settings.
+
+<details>
+<summary>more about the windows version</summary>
+<br>
+
+- the installer needs a release with a windows build in it, and says so if there isn't one yet.
+- it isn't signed, so windows may warn you if you download the zip from the [releases page](https://github.com/vqol/potassium/releases) yourself.
+- clipboard history is off until you turn it on, skips password managers, and is forgotten when potassium quits.
+- it only goes online for currency rates, and for pages and searches you open.
+- to build it, install [swift 6.2](https://www.swift.org/install/windows), then run `scripts\windows-build.ps1`. `scripts\windows-try.ps1` tries it out.
+- to remove it, turn off "start with windows", quit it, then delete `%LOCALAPPDATA%\Programs\Potassium`, `%APPDATA%\Potassium` and its start menu shortcut.
 </details>
 
 ## launcher

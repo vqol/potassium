@@ -22,6 +22,7 @@ never push to `main` without being asked. changing `VERSION` on `main` starts a 
 
 - `Sources/PotassiumCore`: logic that needs no window. anything that can be tested goes here
 - `Sources/Potassium`: the app itself, appkit and swiftui
+- `Sources/PotassiumWindows`: the windows app, in swift. `Sources/CWindows`: the bits of windows it needs, in c++
 - `Tests/PotassiumCoreTests`: tests for the core
 - `store`, `sdk`: extensions and themes. leave `store/index.json` alone, it's built by github
 
@@ -29,8 +30,10 @@ never push to `main` without being asked. changing `VERSION` on `main` starts a 
 
 - `scripts/test.sh` runs the tests, on a mac
 - `./install.sh --here` builds and installs the app from the clone
+- `scripts\windows-build.ps1`, then `scripts\windows-try.ps1`, builds and tries the windows app, on windows
+- github runs all of that on a mac and on windows for `windows-app/` branches and pull requests, see `checks.yml`
 - `scripts/store.py --check` checks store entries
-- the app can't be built on linux. say so when the mac side wasn't tested
+- neither app can be built on linux. say so when the mac side wasn't tested
 
 ## words
 
