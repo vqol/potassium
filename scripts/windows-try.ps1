@@ -36,12 +36,12 @@ function Shot($name) {
 }
 $script:bad = 0
 function Check($what, $ok) { if ($ok) { "ok     $what" } else { "FAILED $what"; $script:bad++ } }
-function Open { [Pw]::IsWindowVisible([Pw]::FindWindow("potassium.panel", $null)) }
+function Open { [Pw]::IsWindowVisible([Pw]::FindWindow("potassium.panel", "potassium")) }
 
 $app = Start-Process $exe -PassThru
 try {
   Start-Sleep 4
-  $h = [Pw]::FindWindow("potassium.panel", $null)
+  $h = [Pw]::FindWindow("potassium.panel", "potassium")
   Check "it opens by itself the first time" (Open)
   Check "it has the keyboard" ([Pw]::GetForegroundWindow() -eq $h)
   Shot "real-home"
@@ -65,7 +65,38 @@ try {
   "       {0:n0} ms of cpu in 10 idle seconds, {1:n0} mb of memory" -f ($b - $a), ($app.PrivateMemorySize64 / 1MB)
   Check "it's idle when it's closed" (($b - $a) -lt 200)
   Check "it's still running" (-not $app.HasExited)
+
+  Get-Process notepad -ErrorAction SilentlyContinue | ForEach-Object { throw "close notepad first, this opens its own" }
   [Pw]::Press(0x12, 0x20); Start-Sleep 1
+  [System.Windows.Forms.SendKeys]::SendWait("notepad"); Start-Sleep 1
+  [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 4
+  $pad = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1
+  Check "it opens notepad" ($null -ne $pad)
+  if ($pad) {
+    Check "and notepad has the keyboard" ([Pw]::GetForegroundWindow() -eq $pad.MainWindowHandle)
+    [Pw]::Press(0x12, 0x20); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait(":tada"); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 1
+    Shot "real-paste"
+    Set-Clipboard "nothing"
+    [System.Windows.Forms.SendKeys]::SendWait("^a^c"); Start-Sleep 1
+    Check "it pastes into the app you were in" ((Get-Clipboard -Raw) -eq [char]::ConvertFromUtf32(0x1F389))
+    [Pw]::Press(0x12, 0x20); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait("switch windows"); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 1
+    Shot "real-windows"
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}{ESC}"); Start-Sleep 1
+    $pad | Stop-Process -Force
+  }
+  [Pw]::Press(0x12, 0x20); Start-Sleep 1
+  [System.Windows.Forms.SendKeys]::SendWait("2 second timer"); Start-Sleep -Milliseconds 500
+  [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 4
+  Shot "real-done"
+  [Pw]::Press(0x12, 0x20); Start-Sleep 1
+  [System.Windows.Forms.SendKeys]::SendWait("50 usd to gbp"); Start-Sleep 5
+  Shot "real-money"
+  Check "it gets currency rates" (Test-Path "$env:APPDATA\Potassium\rates.json")
+  [System.Windows.Forms.SendKeys]::SendWait("^a"); Start-Sleep -Milliseconds 300
   [System.Windows.Forms.SendKeys]::SendWait("quit potassium"); Start-Sleep 1
   [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   Check "quit quits" ($app.WaitForExit(5000))

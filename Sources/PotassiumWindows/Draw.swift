@@ -50,7 +50,7 @@ enum Draw {
             x -= w
             pw_fill(x, y, w, 20, 5, over(0.055))
             pw_outline(x, y, w, 20, 5, 1, over(0.1))
-            write(k, x, y, w, 20, 11.5, 500, dim, align: 1)
+            write(k, x, y, w, 20, k == "↵" ? 15 : 11.5, 500, dim, align: 1)
             x -= 3
         }
         return x + 3

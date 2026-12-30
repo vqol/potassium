@@ -27,7 +27,14 @@ private func with(_ f: (inout Manifest) -> Void) -> Manifest { var m = good; f(&
     func ok(_ s: String) -> Bool { URL(string: s).map(good.allows) ?? false }
     #expect(ok("https://api.github.com/repos/a/b?c=d"))
     #expect(ok("https://API.github.com:443/"))
-    for s in ["http://api.github.com", "https://github.com", "https://x.api.github.com", "https://api.github.com.evil.com", "https://api.github.com@evil.com", "https://a:b@api.github.com", "https://api.github.com:8080", "file:///etc/passwd", "https://api.github.com%00.evil.com", "https://api.github.com\\@evil.com", ""] { #expect(!ok(s), "\(s)") }
+    for s in ["http://api.github.com", "https://github.com", "https://x.api.github.com", "https://api.github.com.evil.com", "https://api.github.com@evil.com", "https://a:b@api.github.com", "https://api.github.com:8080", "file:///etc/passwd", "https://api.github.com%00.evil.com", ""] { #expect(!ok(s), "\(s)") }
+    let slash = "https://api.github.com\\@evil.com"
+    #if os(Windows)
+    // here a backslash is read as a slash, so it really is a page on the site that was listed
+    #expect(URL(string: slash)?.absoluteString == "https://api.github.com/@evil.com")
+    #else
+    #expect(!ok(slash))
+    #endif
 }
 
 @Test func rowsAreTidied() {

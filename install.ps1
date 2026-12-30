@@ -17,6 +17,9 @@
 
   if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Build -lt 17763) { Write-Host "potassium needs 64 bit windows 10 (1809) or later."; return }
 
+  # its files can stay locked for a moment after it's stopped
+  function Move-Slowly($from, $to) { for ($n = 0; ; $n++) { try { Move-Item $from $to; return } catch { if ($n -ge 10) { throw }; Start-Sleep -Milliseconds 300 } } }
+
   Write-Host "looking for the newest version"
   $found = $null
   foreach ($r in (Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=20" -UseBasicParsing)) {
@@ -27,8 +30,9 @@
   }
   if (-not $found) { Write-Host "there's no windows build out yet. keep an eye on https://github.com/$repo/releases"; return }
 
-  $work = Join-Path ([IO.Path]::GetTempPath()) ("potassium-" + [guid]::NewGuid())
-  New-Item -ItemType Directory $work | Out-Null
+  # beside where it's going, because a folder can't be moved from one drive to another
+  $work = Join-Path $env:LOCALAPPDATA ("Programs\potassium-" + [guid]::NewGuid())
+  New-Item -ItemType Directory -Force $work | Out-Null
   try {
     Write-Host "downloading $($found.tag_name)"
     Invoke-WebRequest $zip.browser_download_url -OutFile "$work\p.zip" -UseBasicParsing
@@ -40,9 +44,8 @@
 
     # only the copy that's being replaced
     Get-Process Potassium -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$home_\Potassium.exe" } | ForEach-Object { $_ | Stop-Process -Force; $_.WaitForExit(5000) | Out-Null }
-    New-Item -ItemType Directory -Force (Split-Path $home_) | Out-Null
     # the old one is kept until the new one is in place
-    if (Test-Path $home_) { Move-Item $home_ "$work\old" }
+    if (Test-Path $home_) { Move-Slowly $home_ "$work\old" }
     try { Move-Item "$work\new\Potassium" $home_ } catch { if (Test-Path "$work\old") { Move-Item "$work\old" $home_ }; throw }
 
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "Potassium.lnk"))

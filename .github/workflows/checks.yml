@@ -3,10 +3,10 @@ name: checks
 
 on:
   pull_request:
-    paths: ["Sources/**", "Tests/**", "Package.swift", "Resources/**", "scripts/**", ".github/workflows/checks.yml"]
+    paths: ["install.ps1", "Sources/**", "Tests/**", "Package.swift", "Resources/**", "scripts/**", ".github/workflows/checks.yml"]
   push:
     branches: [main, "windows-app/**"]
-    paths: ["Sources/**", "Tests/**", "Package.swift", "Resources/**", "scripts/**", ".github/workflows/checks.yml"]
+    paths: ["install.ps1", "Sources/**", "Tests/**", "Package.swift", "Resources/**", "scripts/**", ".github/workflows/checks.yml"]
 
 permissions:
   contents: read
@@ -36,6 +36,8 @@ jobs:
       - run: scripts\windows-swift.ps1
       - run: scripts\windows-build.ps1
       - run: scripts\windows-try.ps1
+      - run: scripts\windows-install-try.ps1
+        shell: powershell
       - run: swift test
         if: always()
       - uses: actions/upload-artifact@v4
