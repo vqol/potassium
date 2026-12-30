@@ -79,13 +79,13 @@ try {
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 1
     Shot "real-paste"
     Set-Clipboard "nothing"
-    [System.Windows.Forms.SendKeys]::SendWait("^a^c"); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait("^(a)"); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("^(c)"); Start-Sleep 1
     Check "it pastes into the app you were in" ((Get-Clipboard -Raw) -eq [char]::ConvertFromUtf32(0x1F389))
     [Pw]::Press(0x12, 0x20); Start-Sleep 1
     [System.Windows.Forms.SendKeys]::SendWait("switch windows"); Start-Sleep 1
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 1
     Shot "real-windows"
-    [System.Windows.Forms.SendKeys]::SendWait("{ESC}{ESC}"); Start-Sleep 1
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
     $pad | Stop-Process -Force
   }
   [Pw]::Press(0x12, 0x20); Start-Sleep 1
@@ -96,7 +96,7 @@ try {
   [System.Windows.Forms.SendKeys]::SendWait("50 usd to gbp"); Start-Sleep 5
   Shot "real-money"
   Check "it gets currency rates" (Test-Path "$env:APPDATA\Potassium\rates.json")
-  [System.Windows.Forms.SendKeys]::SendWait("^a"); Start-Sleep -Milliseconds 300
+  [System.Windows.Forms.SendKeys]::SendWait("^(a)"); Start-Sleep -Milliseconds 300
   [System.Windows.Forms.SendKeys]::SendWait("quit potassium"); Start-Sleep 1
   [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   Check "quit quits" ($app.WaitForExit(5000))
