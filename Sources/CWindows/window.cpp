@@ -137,6 +137,8 @@ LRESULT CALLBACK events(HWND w, UINT m, WPARAM a, LPARAM b) {
 }
 }
 
+HWND main_window() { return panel.window; }
+
 extern "C" {
 
 int pw_start(PWCalls c, double width, double height, double room) {
@@ -257,14 +259,29 @@ void pw_hud(double w, double h, int ms) {
 void pw_paste(void) {
     if (!before || !IsWindow(before)) return;
     SetForegroundWindow(before);
-    for (int n = 0; n < 20 && GetForegroundWindow() != before; n++) Sleep(10);
+    // it's in front straight away, but it can take a moment to say which part of it gets the keys
+    DWORD thread = GetWindowThreadProcessId(before, nullptr);
+    bool ready = false;
+    for (int n = 0; n < 40 && !ready; n++) {
+        GUITHREADINFO i = {};
+        i.cbSize = sizeof i;
+        ready = GetForegroundWindow() == before && GetGUIThreadInfo(thread, &i) && i.hwndFocus;
+        if (!ready) Sleep(10);
+    }
     if (GetForegroundWindow() != before) return;
-    INPUT i[4] = {};
-    for (auto &e : i) e.type = INPUT_KEYBOARD;
-    i[0].ki.wVk = i[3].ki.wVk = VK_CONTROL;
-    i[1].ki.wVk = i[2].ki.wVk = 'V';
-    i[2].ki.dwFlags = i[3].ki.dwFlags = KEYEVENTF_KEYUP;
-    SendInput(4, i, sizeof(INPUT));
+    std::vector<INPUT> all;
+    auto press = [&](WORD k, bool up) {
+        INPUT i = {};
+        i.type = INPUT_KEYBOARD;
+        i.ki.wVk = k;
+        i.ki.wScan = WORD(MapVirtualKeyW(k, MAPVK_VK_TO_VSC));
+        i.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+        all.push_back(i);
+    };
+    // anything still held would make it a different shortcut
+    for (WORD k : { VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN }) if (GetAsyncKeyState(k) < 0) press(k, true);
+    press(VK_CONTROL, false); press('V', false); press('V', true); press(VK_CONTROL, true);
+    SendInput(UINT(all.size()), all.data(), sizeof(INPUT));
 }
 
 int pw_snapshot(PWText png, int which, double w, double h) {

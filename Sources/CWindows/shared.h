@@ -43,6 +43,7 @@ struct Surface {
     uint32_t *pixels = nullptr;
 };
 
+HWND main_window();
 bool draw_start();
 bool surface_size(Surface &s, double w, double h, double scale);
 bool surface_paint(Surface &s, double scale, void (*paint)(int), int hud);

@@ -76,8 +76,10 @@ try {
     Check "and notepad has the keyboard" ([Pw]::GetForegroundWindow() -eq $pad.MainWindowHandle)
     [Pw]::Press(0x12, 0x20); Start-Sleep 1
     [System.Windows.Forms.SendKeys]::SendWait(":tada"); Start-Sleep 1
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 1
+    Shot "real-emoji"
+    [Pw]::Press(0x0D); Start-Sleep 1           # sendkeys holds back everyone else's keys while it works
     Shot "real-paste"
+    Check "it's on the clipboard" ((Get-Clipboard -Raw) -eq [char]::ConvertFromUtf32(0x1F389))
     Set-Clipboard "nothing"
     [System.Windows.Forms.SendKeys]::SendWait("^(a)"); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("^(c)"); Start-Sleep 1
     Check "it pastes into the app you were in" ((Get-Clipboard -Raw) -eq [char]::ConvertFromUtf32(0x1F389))

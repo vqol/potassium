@@ -55,7 +55,7 @@ BOOL CALLBACK each(HWND w, LPARAM p) {
 }
 
 bool open_clipboard() {
-    for (int i = 0; i < 10; i++) { if (OpenClipboard(nullptr)) return true; Sleep(8); }
+    for (int i = 0; i < 10; i++) { if (OpenClipboard(main_window())) return true; Sleep(8); }
     return false;
 }
 
